@@ -3552,9 +3552,9 @@ and isIntegerConstant (aexp) : int option =
 
      (* Process an expression and in the process do some type checking,
         extract the effects as separate statements  *)
-and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun (type a) (asconst: bool)   (* This expression is used as a constant *)
+and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (asconst: bool)   (* This expression is used as a constant *)
           (e: A.expression)
-          (what: a expAction) : (chunk * exp * typ) ->
+          (what: a expAction) : a ->
   (* A subexpression of array type is automatically turned into StartOf(e).
      Similarly an expression of function type is turned into AddrOf. So
      essentially doExp should never return things of type TFun or TArray *)
@@ -3583,7 +3583,7 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
         (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
   in
   (* Before we return we call finishExp *)
-  let finishExp (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
+  let finishExp (se: chunk) (e: exp) (t: typ) : a =
     match what with
       ADrop -> (SynthetizeLoc.doChunkTail se, e, t)
     | AExpLeaveArrayFun ->
@@ -4489,7 +4489,7 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
           (* Replace call to builtin nan with computation yielding NaN *)
           let onef = Const(CReal(0.0,FDouble,None)) in
           let zerodivzero = mkCast ~kind:Internal ~e:(BinOp(Div,onef,onef,doubleType)) ~newt:resType in
-          (empty,zerodivzero,resType)
+          finishExp empty zerodivzero resType (* TODO: is finishExp right? *)
         else (
         (* If the "--forceRLArgEval" flag was used, make sure
           we evaluate args right-to-left.
@@ -4900,10 +4900,10 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
     | A.COMMA el ->
         if asconst then
           ignore (warn "COMMA in constant");
-        let rec loop sofar = function
+        let rec loop sofar: expression list -> a = function
             [e] ->
-              let (se, e', t') = doExp false e what in (* Pass on the action *)
-              (sofar @@ se, e', t')
+              let (se, e', t') = doExp false e AExpLeaveArrayFun in (* Pass on the action *)
+              finishExp (sofar @@ se) e' t'
 (*
               finishExp (sofar @@ se) e' t' (* does not hurt to do it twice.
                                                GN: it seems it does *)
@@ -5080,8 +5080,8 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
           | _ ->
               try findLastComputation (List.rev b.A.bstmts), false
               with Not_found ->
-                E.s (error "Cannot find COMPUTATION in GNU.body")
-                  (*                A.NOP cabslu, true *)
+                (* E.s (error "Cannot find COMPUTATION in GNU.body 1") *)
+                                 A.NOP cabslu, true
         in
         (* Prepare some data to be filled by doExp *)
         let data : (exp * typ) option ref = ref None in
@@ -5092,7 +5092,7 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
         gnu_body_result := old_gnu;
         match !data with
           None when isvoidbody -> finishExp se zero voidType
-        | None -> E.s (bug "Cannot find COMPUTATION in GNU.body")
+        | None -> E.s (bug "Cannot find COMPUTATION in GNU.body 2")
         | Some (e, t) -> finishExp se e t
     end
 
@@ -5141,10 +5141,10 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
         (* TODO: error when multiple compatible associations or defaults even when unused? *)
 
         begin match al_compatible with
-          | [(_, ae)] -> doExp false ae (AExp None)
+          | [(_, ae)] -> doExp false ae what
           | [] ->
             begin match al_default with
-              | [(_, ae)] -> doExp false ae (AExp None)
+              | [(_, ae)] -> doExp false ae what
               | [] -> E.s (error "No compatible associations or default in generic")
               | _ -> E.s (error "Multiple defaults in generic")
             end
@@ -5154,8 +5154,8 @@ and doExp: type a. bool -> expression -> a expAction -> chunk * exp * typ = fun 
   with e when continueOnError -> begin
     (*ignore (E.log "error in doExp (%s)" (Printexc.to_string e));*)
     E.hadErrors := true;
-    (s2c (dStmt (dprintf "booo_exp(%t)" d_thisloc) !currentLoc),
-     integer 0, intType)
+    finishExp (s2c (dStmt (dprintf "booo_exp(%t)" d_thisloc) !currentLoc))
+     (integer 0) intType
   end
 
 (* bop is always the arithmetic version. Change it to the appropriate pointer
