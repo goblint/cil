@@ -2191,25 +2191,25 @@ let fitsInInt (k: ikind) (i: cilint) : bool =
 
 (* Return the smallest kind that will hold the integer's value.  The
    kind will be unsigned if the 2nd argument is true, signed
-   otherwise.  Note that if the value doesn't fit in any of the
-   available types, you will get ILongLong (2nd argument false) or
-   IULongLong (2nd argument true). *)
+   otherwise. *)
 let intKindForValue (i: cilint) (unsigned: bool) =
   if unsigned then
-    if fitsInInt IBool i then IBool
-    else if fitsInInt IUChar i then IUChar
-    else if fitsInInt IUShort i then IUShort
-    else if fitsInInt IUInt i then IUInt
-    else if fitsInInt IULong i then IULong
-    else if fitsInInt IUInt128 i then IUInt128
-    else IULongLong (* warn, IUInt128? *)
+    if fitsInInt IBool i then Some IBool
+    else if fitsInInt IUChar i then Some IUChar
+    else if fitsInInt IUShort i then Some IUShort
+    else if fitsInInt IUInt i then Some IUInt
+    else if fitsInInt IULong i then Some IULong
+    else if fitsInInt IULongLong i then Some IULongLong
+    else if fitsInInt IUInt128 i then Some IUInt128
+    else None
   else
-    if fitsInInt ISChar i then ISChar
-    else if fitsInInt IShort i then IShort
-    else if fitsInInt IInt i then IInt
-    else if fitsInInt ILong i then ILong
-    else if fitsInInt IInt128 i then IInt128
-    else ILongLong (* warn, IInt128? *)
+    if fitsInInt ISChar i then Some ISChar
+    else if fitsInInt IShort i then Some IShort
+    else if fitsInInt IInt i then Some IInt
+    else if fitsInInt ILong i then Some ILong
+    else if fitsInInt ILongLong i then Some ILongLong
+    else if fitsInInt IInt128 i then Some IInt128
+    else None
 
 (** If the given expression is an integer constant or a CastE'd
     integer constant, return that constant's value as an ikind, int64 pair.
@@ -2809,8 +2809,8 @@ let parseInt (str: string) : exp =
     l >= lsuff && suff = String.uppercase_ascii (String.sub str (l - lsuff) lsuff)
   in
   let l = String.length str in
-  (* See if it is octal or hex *)
-  let octalhex = (l >= 1 && String.get str 0 = '0') in
+  (* Binary, octal and hexadecimal constants share the same candidate types. *)
+  let nondecimal = (l >= 1 && String.get str 0 = '0') in
   (* The length of the suffix and a list of possible kinds. See ISO
     6.4.4.1 *)
   let hasSuffix = hasSuffix str in
@@ -2818,16 +2818,16 @@ let parseInt (str: string) : exp =
     if hasSuffix "ULL" || hasSuffix "LLU" then
       3, [IULongLong]
     else if hasSuffix "LL" then
-      2, if octalhex then [ILongLong; IULongLong] else [ILongLong]
+      2, if nondecimal then [ILongLong; IULongLong] else [ILongLong]
     else if hasSuffix "UL" || hasSuffix "LU" then
       2, [IULong; IULongLong]
     else if hasSuffix "L" then
-      1, if octalhex then [ILong; IULong; ILongLong; IULongLong]
+      1, if nondecimal then [ILong; IULong; ILongLong; IULongLong]
       else [ILong; ILongLong]
     else if hasSuffix "U" then
       1, [IUInt; IULong; IULongLong]
     else
-      0, if octalhex then [IInt; IUInt; ILong; IULong; ILongLong; IULongLong]
+      0, if nondecimal then [IInt; IUInt; ILong; IULong; ILongLong; IULongLong]
       else if not (c99Mode ()) then [ IInt; ILong; IULong; ILongLong; IULongLong]
       else [IInt; ILong; ILongLong]
       (* c99mode only affects parsing of decimal integer constants without suffix
@@ -2839,9 +2839,11 @@ let parseInt (str: string) : exp =
              warning in C99 mode vs. unsigned long long if c99mode is off. *)
   in
   let start, base =
-    if octalhex then
+    if nondecimal then
       if l >= 2 && (let c = String.get str 1 in c = 'x' || c = 'X') then
         2, 16
+      else if l >= 2 && (let c = String.get str 1 in c = 'b' || c = 'B') then
+        2, 2
       else
         1, 8
     else
@@ -6022,8 +6024,12 @@ let typeSigAddAttrs a0 t =
     so that signed and unsigned will compare the same. *)
 let rec typeSigWithAttrs ?(ignoreSign=false) doattr t =
   let typeSig = typeSigWithAttrs ~ignoreSign doattr in
-  let attrVisitor = new typeSigVisitor typeSig in
-  let doattr al = visitCilAttributes attrVisitor (doattr al) in
+  let doattr al =
+    (* Transform first: the callback may add attributes to an empty list. *)
+    match doattr al with
+    | [] -> []
+    | al -> visitCilAttributes (new typeSigVisitor typeSig) al
+  in
   match t with
   | TInt (ik, al) ->
       let ik' =
@@ -6645,6 +6651,9 @@ let labelAlphaTable : (string, unit A.alphaTableData ref) H.t =
 let freshLabel (base:string) =
   fst (A.newAlphaName ~alphaTable:labelAlphaTable ~undolist:None  ~lookupname:base ~data:())
 
+let synthesizeLoc l =
+  {l with synthetic = true}
+
 let rec xform_switch_stmt s break_dest cont_dest = begin
   let suffix e = match getInteger e with
   | Some value ->
@@ -6658,11 +6667,11 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
     Label _ -> lab
   | Case(e,l,el) ->
       let str = Printf.sprintf "case_%s" (suffix e) in
-      Label(freshLabel str,l,false)
+      Label(freshLabel str,synthesizeLoc l,false)
   | CaseRange(e1,e2,l,el) ->
       let str = Printf.sprintf "caserange_%s_%s" (suffix e1) (suffix e2) in
-      Label(freshLabel str,l,false)
-  | Default(l,el) -> Label(freshLabel "switch_default",l,false)
+      Label(freshLabel str,synthesizeLoc l,false)
+  | Default(l,el) -> Label(freshLabel "switch_default",synthesizeLoc l,false)
   ) s.labels ;
   match s.skind with
   | Instr _ | Return _ | Goto _ | ComputedGoto _ | Asm _ -> ()
@@ -6709,10 +6718,10 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
        *)
 
       let break_stmt = mkStmt (Instr []) in
-      break_stmt.labels <- [Label(freshLabel "switch_break",l,false)] ;
+      break_stmt.labels <- [Label(freshLabel "switch_break",synthesizeLoc l,false)] ;
 
       (* To be changed into goto default if there if a [Default] *)
-      let goto_break = mkStmt (Goto (ref break_stmt, l)) in
+      let goto_break = mkStmt (Goto (ref break_stmt, synthesizeLoc l)) in
 
       (* Return a list of [If] statements, equivalent to the cases of [stmt].
          Use a single [If] and || operators if useLogicalOperators is true.
@@ -6725,7 +6734,7 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
           match List.find (function Default _ -> true | _ -> false) cases with
           | Default (dl, del) ->
               (* We found a [Default], update the fallthrough goto *)
-              goto_break.skind <- Goto(ref stmt, dl);
+              goto_break.skind <- Goto(ref stmt, synthesizeLoc dl);
               []
           | _ -> E.s (bug "Unexpected pattern-matching failure")
         with
@@ -6748,20 +6757,22 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
                   (fun pred label -> BinOp(LOr, pred, make_comp label, intType))
                   (make_comp lab) lab_tl
             in
-            let make_if_stmt pred cl cel =
-              let then_block = mkBlock [ mkStmt (Goto(ref stmt,cl)) ] in
+            let cl = synthesizeLoc cl in
+            let cel = synthesizeLoc cel in
+            let make_if_stmt pred =
+              let then_block = mkBlock [ mkStmt (Goto(ref stmt, cl)) ] in
               let else_block = mkBlock [] in
               mkStmt(If(pred,then_block,else_block,cl,cel)) in
-            let make_double_if_stmt (pred1, pred2) cl cel =
-              let then_block = mkBlock [ make_if_stmt pred2 cl cel ] in
+            let make_double_if_stmt (pred1, pred2) =
+              let then_block = mkBlock [ make_if_stmt pred2 ] in
               let else_block = mkBlock [] in
               mkStmt(If(pred1,then_block,else_block,cl,cel)) in
             if !useLogicalOperators then
-              [make_if_stmt (make_or_from_cases ()) cl cel]
+              [make_if_stmt (make_or_from_cases ())]
             else
               List.map (function
-                | Case _ as lab -> make_if_stmt (make_comp lab) cl cel
-                | CaseRange (e1, e2, _, _) -> make_double_if_stmt (comp_case_range e1 e2) cl cel
+                | Case _ as lab -> make_if_stmt (make_comp lab)
+                | CaseRange (e1, e2, _, _) -> make_double_if_stmt (comp_case_range e1 e2)
                 | _ -> E.s (bug "Unexpected pattern-matching failure"))
                 cases
           | Default _ :: _ | Label _ :: _ ->
@@ -6777,9 +6788,9 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
       xform_switch_block b (fun () -> ref break_stmt) cont_dest
   | Loop(b,l,el,_,_) ->
           let break_stmt = mkStmt (Instr []) in
-          break_stmt.labels <- [Label(freshLabel "while_break",l,false)] ;
+          break_stmt.labels <- [Label(freshLabel "while_break",synthesizeLoc l,false)] ;
           let cont_stmt = mkStmt (Instr []) in
-          cont_stmt.labels <- [Label(freshLabel "while_continue",l,false)] ;
+          cont_stmt.labels <- [Label(freshLabel "while_continue",synthesizeLoc l,false)] ;
           b.bstmts <- cont_stmt :: b.bstmts ;
           let this_stmt = mkStmt
             (Loop(b,l,el,Some(cont_stmt),Some(break_stmt))) in

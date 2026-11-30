@@ -2757,7 +2757,8 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
           Note that these rules make the enum unsigned if possible (as
           opposed the enum constants which tend towards being signed...) *)
 
-        let updateEnum (i:cilint) : ikind =
+        let updateEnum (i : cilint) : ikind =
+          (* TODO: a bit duplicated behaviour between this and cil.intKindForValue *)
           if compare_cilint i !smallest < 0 then
             smallest := i;
           if compare_cilint i !largest > 0 then
@@ -2768,7 +2769,10 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
           else if fitsInInt ILong i then ILong
           else if fitsInInt IULong i then IULong
           else if fitsInInt ILongLong i then ILongLong
-          else IULongLong (* assume there can be not enum constants that don't fit in long long since there can only be 128bit constants if long long is also 128bit *)
+          else if fitsInInt IULongLong i then IULongLong
+          else if fitsInInt IInt128 i then IInt128
+          else if fitsInInt IUInt128 i then IUInt128
+          else E.s (E.unimp "Cannot represent enum constant %s with any supported integer type\n" (string_of_cilint i))
         in
         (* as each name,value pair is determined, this is called *)
         let rec processName kname attrs (i: exp) loc rest = begin
@@ -2808,10 +2812,15 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
         enum.eitems <- Util.list_map (fun (_, x) -> x) fields;
         (* Pick the enum's kind - see discussion above *)
         let unsigned = compare_cilint !smallest zero_cilint >= 0 in
-        let smallKind = intKindForValue !smallest unsigned in
-        let largeKind = intKindForValue !largest unsigned in
+        let smallKind, largeKind =
+          match intKindForValue !smallest unsigned, intKindForValue !largest unsigned with
+          | Some smallKind, Some largeKind ->
+            smallKind, largeKind
+          | _ ->
+            E.s (E.unimp "Cannot represent the range [%s, %s] of enum %s with any supported integer type\n" (string_of_cilint !smallest) (string_of_cilint !largest) n'')
+        in
         let ekind =
-          if (bytesSizeOfInt smallKind) > (bytesSizeOfInt largeKind) then
+          if bytesSizeOfInt smallKind > bytesSizeOfInt largeKind then
             smallKind
           else
             largeKind
@@ -6877,12 +6886,21 @@ and doBody (blk: A.block) : chunk =
   let battrs = doAttributes blk.A.battrs in
 
   let bodychunk =
+    (* Convert in source order, but do not repeatedly copy and compact the
+       growing block prefix. Keep the statement objects (and hence label and
+       goto targets) and compact the assembled block just once. *)
+    let stmts, cases =
+      List.fold_left
+        (fun (stmts, cases) s ->
+          let c = doStatement s in
+          List.rev_append (pushPostIns c) stmts,
+          List.rev_append c.cases cases)
+        ([], []) blk.A.bstmts
+    in
     afterConversion
-      (List.fold_left   (* !!! @ evaluates its arguments backwards *)
-         (fun prev s -> let res = doStatement s in
-                        prev @@ res)
-         empty
-         blk.A.bstmts)
+      { stmts = compactStmts (List.rev stmts);
+        postins = [];
+        cases = List.rev cases }
   in
   exitScope ();
 
