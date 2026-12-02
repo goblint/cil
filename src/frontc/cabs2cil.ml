@@ -4185,7 +4185,11 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                | _ -> E.s (error "Expected lval for ++ or --")
              in
              let tresult, result = doBinOp uop' e' t one intType in
-             finishExp (se +++ (Set(lv, makeCastT ~kind:Implicit ~e:result ~oldt:tresult ~newt:t, (* C11 6.5.2.4.2 *)
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
+             finishExp ~newWhat (se +++ (Set(lv, makeCastT ~kind:Implicit ~e:result ~oldt:tresult ~newt:t, (* C11 6.5.2.4.2 *)
                                     !currentLoc, !currentExpLoc)))
                e'
                t
@@ -4232,7 +4236,11 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                else
                  se, e'
              in
-             finishExp
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
+             finishExp ~newWhat
                (se' +++ (Set(lv, makeCastT ~kind:Implicit ~e:opresult ~oldt:tresult ~newt:(typeOfLval lv), (* C11 6.5.2.4.2 *)
                              !currentLoc, !currentExpLoc)))
                result
@@ -4365,17 +4373,21 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
              in
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
              (* The type of the result is the type of the left-hand side  *)
              if needsTemp then
                let descr = (dd_lval () lv1) in
                let tmp = var (newTempVar descr true tresult') in
-               finishExp (se1 @@ se2 +++
+               finishExp ~newWhat (se1 @@ se2 +++
                (Set(tmp, result', !currentLoc, !currentExpLoc)) +++
                (Set(lv1, Lval tmp, !currentLoc, !currentExpLoc)))
                (Lval tmp)
                t1
              else
-             finishExp (se1 @@ se2 +++
+             finishExp ~newWhat (se1 @@ se2 +++
                         (Set(lv1, result', !currentLoc, !currentExpLoc)))
                e1'
                t1
