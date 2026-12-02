@@ -3597,10 +3597,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   try
     match e with
     | A.PAREN e -> E.s (bug "stripParen")
-    | A.NOTHING when what = ADrop -> finishExp empty (integer 0) intType
     | A.NOTHING ->
-        let res = Const(CStr ("exp_nothing", No_encoding)) in
-        finishExp empty res (typeOf res)
+      begin match what with
+        | ADropFull | ADrop -> finishExp ~newWhat:ADropFull empty (integer 0) intType
+        | _ ->
+          let res = Const(CStr ("exp_nothing", No_encoding)) in
+          finishExp empty res (typeOf res)
+      end
 
     (* Do the potential lvalues first *)
     | A.VARIABLE n -> begin
