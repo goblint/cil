@@ -4052,9 +4052,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           end
         in
         let (t'', e'') =
-          match typ with
-            TVoid _ when what' = ADrop -> (t', e') (* strange GNU thing *)
-          |  _ ->
+          match typ, what' with
+          | TVoid _, (ADropFull | ADrop) -> (t', e') (* strange GNU thing *)
+          | _, _ ->
               (* Do this to check the cast, unless we are sure that we do not
                  need the check. *)
               let newtyp, newexp =
@@ -4231,13 +4231,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              in
              let tresult, opresult = doBinOp uop' e' t one intType in
              let se', result =
-               if what <> ADrop && what <> AType then
+               match what with
+               | ADropFull | ADrop | AType -> se, e'
+               | _ ->
                  let descr = (dd_exp () e')
                              ++ (if uop = A.POSINCR then text "++" else text "--") in
                  let tmp = newTempVar descr true t in
                  se +++ (Set(var tmp, e', !currentLoc, !currentExpLoc)), Lval(var tmp)
-               else
-                 se, e'
              in
              let newWhat = match what with
                | ADrop -> ADropFull
@@ -4287,7 +4287,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e2; lv := tmp; use tmp as the result
                 Test: small1/assign.c *)
              let needsTemp = match what, lv with
-                 (ADrop|AType), _ -> false
+                 (ADropFull|ADrop|AType), _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
@@ -4371,7 +4371,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e1 bop e2; lv := tmp; use tmp as the result
                 Test: small1/compound2.c *)
              let needsTemp = match what, lv1 with
-                 (ADrop|AType), _ -> false
+                 (ADropFull|ADrop|AType), _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
@@ -4885,7 +4885,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             prestype := t
           in
           match !pwhat with
-          | ADrop ->
+          | ADropFull | ADrop ->
             pwhat' := ADropFull;
             addCall None zero intType
           | AType -> prestype := !resType'
@@ -4930,7 +4930,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         in
         loop empty el
 
-    | A.QUESTION (e1,e2,e3) when what = ADrop ->
+    | A.QUESTION (e1,e2,e3) when what = ADrop || what = ADropFull ->
         if asconst then
           ignore (warn "QUESTION with ADrop in constant");
         let (se3,_,_) = doExp false e3 ADrop in
@@ -5088,7 +5088,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         let old_gnu = ! gnu_body_result in
         let lastComp, isvoidbody =
           match what with
-            ADrop -> (* We are dropping the result *)
+          | ADropFull | ADrop -> (* We are dropping the result *)
               A.NOP cabslu, true
           | _ ->
               try findLastComputation (List.rev b.A.bstmts), false
