@@ -4474,6 +4474,11 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           | Lval (Var {vname= ("__builtin_nan" | "__builtin_nanf" | "__builtin_nanl" | "__builtin_nans" | "__builtin_nansf" | "__builtin_nansl"); _}, NoOffset) -> true
           | _ -> false
         in
+        let isBuiltinObjectSize =
+          match f'' with
+          | Lval (Var {vname= "__builtin_object_size"; _}, NoOffset) -> true
+          | _ -> false
+        in
         if isBuiltinNan && asconst then
           (* Replace call to builtin nan with computation yielding NaN *)
           let onef = Const(CReal(0.0,FDouble,None)) in
@@ -4498,29 +4503,35 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 	          (c, e, t)
         in
         (* Do the arguments. In REVERSE order !!! Both GCC and MSVC do this *)
-        let rec loopArgs: (string * typ * attributes) list * A.expression list -> (chunk list * exp list) =
+        let rec loopArgs (argno: int): (string * typ * attributes) list * A.expression list -> (chunk list * exp list) =
           function
             | ([], []) -> ([], [])
             | args, [] ->
               if not isSpecialBuiltin then ignore (warnOpt "Too few arguments in call to %a." d_exp f');
               ([], [])
             | ((_, at, _) :: atypes, a :: args) ->
-              let (ss, args') = loopArgs (atypes, args) in
+              let (ss, args') = loopArgs (argno + 1) (atypes, args) in
               (* Do not cast as part of translating the argument. We let
                   the castTo do this work. This was necessary for
                   test/small1/union5, in which a transparent union is passed
                   as an argument *)
-              let (sa, a', att) = force_right_to_left_evaluation (doExp asconst a (AExp None)) in
+              (* The type argument of __builtin_object_size is required to be
+                 an integer constant expression.  Translate it in constant
+                 context so, in particular, ?: does not become control flow
+                 and a temporary before the builtin handler sees it. *)
+              let argAsConst = asconst || (isBuiltinObjectSize && argno = 1) in
+              let (sa, a', att) = force_right_to_left_evaluation (doExp argAsConst a (AExp None)) in
               let (_, a'') = castTo ~kind:Implicit att at a' in (* C11 6.5.2.2.7 *)
               (sa :: ss, a'' :: args')
             | ([], args) -> (* No more types *)
               (* Do not give a warning for functions without a prototype*)
               if not isvar && argTypes != None && not isSpecialBuiltin then ignore (warnOpt "Too many arguments in call to %a" d_exp f');
-              let rec loop = function
+              let rec loop argno = function
                 | [] -> ([], [])
                 | a :: args ->
-                    let (ss, args') = loop args in
-                    let (sa, a', at) = force_right_to_left_evaluation (doExp asconst a (AExp None)) in
+                    let (ss, args') = loop (argno + 1) args in
+                    let argAsConst = asconst || (isBuiltinObjectSize && argno = 1) in
+                    let (sa, a', at) = force_right_to_left_evaluation (doExp argAsConst a (AExp None)) in
                     if isBuiltinChooseExprOrTgmath then
                       (* This built-in function is analogous to the `? :'
                           operator in C, except that the expression returned
@@ -4532,9 +4543,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       let _, a'' = castTo ~kind:DefaultArgumentPromotion at promoted_type a' in
                       (sa :: ss, a'' :: args')
               in
-              loop args
+              loop argno args
         in
-        let (sargsl, args') = loopArgs (argTypesList, args) in
+        let (sargsl, args') = loopArgs 0 (argTypesList, args) in
         (* Setup some pointer to the elements of the call. We may change these below *)
 	      let sideEffects () = sf @@ (List.fold_left (@@) empty (List.rev sargsl)) in
         let prechunk: (unit -> chunk) ref = ref sideEffects in (* comes before *)

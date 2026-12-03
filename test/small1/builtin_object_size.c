@@ -54,5 +54,20 @@ int main() {
         E(8);
     if (i != 0)
         E(9);
+
+    /* The type argument is an integer constant expression.
+       In particular, conditional expressions must be folded before handling the builtin. */
+    if (__builtin_object_size (b, 1) != sizeof (b))
+        E(10);
+    if (__builtin_object_size (b, 2 > 1) != sizeof (b))
+        E(11);
+    if (__builtin_object_size (b, 1 + 0) != sizeof (b))
+        E(12);
+    if (__builtin_object_size (b, 1 ? 1 : 0) != sizeof (b))
+        E(13);
+    if (__builtin_object_size (b, 2 > 1 ? 1 : 0) != sizeof (b))
+        E(14);
+    if (__builtin_object_size (b, 0 ? 0 : 1) != sizeof (b))
+        E(15);
     return 0;
 }
