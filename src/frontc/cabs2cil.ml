@@ -1327,7 +1327,7 @@ end
 type 'a expAction =
     ADrop: chunk expAction                              (* Drop the result. Only the
                                            side-effect is interesting *)
-  | AType: (chunk * exp * typ) expAction                               (* Only the type of the result
+  | AType: typ expAction                               (* Only the type of the result
                                            is interesting.  *)
   | ASet: lval * typ -> (chunk * exp * typ) expAction                  (* Put the result in a given lval,
                                            provided it matches the type. The
@@ -2802,7 +2802,7 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
 
 
     | [A.TtypeofE e] ->
-        let (c, e', t) = doExp false e AType in
+        let (c, e', t) = doExp false e AExpLeaveArrayFun in (* Do not convert arrays and functions into pointers. *)
         let t' =
           match e' with
             StartOf(lv) -> typeOfLval lv
@@ -3510,7 +3510,7 @@ b = fun (type b) ~(newWhat:b expAction)
                 (se: chunk) (e: exp) (t: typ) : b -> (* TODO: why need parens around return type here? *)
     match newWhat with
     | ADrop -> SynthetizeLoc.doChunkTail se
-    | AType -> (SynthetizeLoc.doChunkTail se, e, t)
+    | AType -> t
     | AExpLeaveArrayFun ->
         (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
@@ -3933,7 +3933,7 @@ b = fun (type b) ~(newWhat:b expAction)
   pointer_type_class 5, reference_type_class 6, offset_type_class 7, real_type_class 8,
   complex_type_class 9, function_type_class 10, method_type_class 11, record_type_class 12, union_type_class 13,  array_type_class 14, string_type_class 15, lang_type_class 16 *)
       in
-      let _,_, t = doExp true e (AType) in
+      let t = doExp true e AType in
       let res = Cil.integer (classify_type t) in
       finishExp empty (res) (Cil.typeOf res)
     | A.TYPE_ALIGNOF (bt, dt) ->
@@ -3964,9 +3964,7 @@ b = fun (type b) ~(newWhat:b expAction)
           match what with
             AExp (Some _) -> AExp (Some typ)
           | AExp None -> what
-          | ADrop -> AExpLeaveArrayFun
-          | AType -> what
-          | AExpLeaveArrayFun -> what
+          | ADrop | AType | AExpLeaveArrayFun -> AExpLeaveArrayFun
           | ASet (lv, lvt) ->
               (* If the cast from typ to lvt would be dropped, then we
                  continue with a Set *)
