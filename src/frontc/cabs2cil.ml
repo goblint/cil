@@ -3532,21 +3532,20 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
             (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
     end
   in
+  let finishExp' = finishExp'' ~newWhat:what in
   (* Before we return we call finishExp *)
-  let finishExp': type b. newWhat:b expAction ->
+  let finishExp:
 chunk ->
 exp ->
 typ ->
-b = fun (type b) ~(newWhat:b expAction)
-                (se: chunk) (e: exp) (t: typ) : b -> (* TODO: why need parens around return type here? *)
-    match newWhat with
-    | ADrop -> finishExp'' ~newWhat se
-    | AType -> finishExp'' ~newWhat t
-    | AExpLeaveArrayFun -> finishExp'' ~newWhat (se, e, t)
-    | AExp _ -> finishExp'' ~newWhat (se, e, t)
-    | ASet _ -> finishExp'' ~newWhat (se, e, t)
+a = fun (se: chunk) (e: exp) (t: typ) : a -> (* TODO: why need parens around return type here? *)
+    match what with
+    | ADrop -> finishExp' se
+    | AType -> finishExp' t
+    | AExpLeaveArrayFun -> finishExp' (se, e, t)
+    | AExp _ -> finishExp' (se, e, t)
+    | ASet _ -> finishExp' (se, e, t)
   in
-  let finishExp = finishExp' ~newWhat:what in
   let findField (n: string) (fidlist: fieldinfo list) : offset =
     (* Depth first search for the field. This appears to be what GCC does. *)
     let rec search = function
@@ -4926,10 +4925,10 @@ b = fun (type b) ~(newWhat:b expAction)
               None -> (* has form "e1 ? : e3"  *)
                 let tmp = var (newTempVar nil true tresult) in
                 let (se1, e1', t1) = doExp asconst e1 (AExp None) in
-                let (se1, _, _) = finishExp' ~newWhat:(ASet(tmp, tresult))
-                                    se1 (snd (castTo ~kind:ConditionalConversion t1 tresult e1')) tresult in
-                let (se3, _, _) = finishExp' ~newWhat:(ASet(tmp, tresult))
-                                    se3 (snd (castTo ~kind:ConditionalConversion t3 tresult e3')) tresult in
+                let (se1, _, _) = finishExp'' ~newWhat:(ASet(tmp, tresult))
+                                    (se1, snd (castTo ~kind:ConditionalConversion t1 tresult e1'), tresult) in
+                let (se3, _, _) = finishExp'' ~newWhat:(ASet(tmp, tresult))
+                                    (se3, snd (castTo ~kind:ConditionalConversion t3 tresult e3'), tresult) in
                 (* TODO: technically, it might be more accurate to branch on the value of e1' before ConditionalConversion *)
                 finishExp (se1 @@ ifChunk (Lval(tmp)) !currentLoc !currentExpLoc
                                     skipChunk se3)
@@ -4944,10 +4943,10 @@ b = fun (type b) ~(newWhat:b expAction)
                       var tmp, tresult
                 in
                 (* Now add the stmts lv:=e2 and lv:=e3 to se2 and se3 *)
-                let (se2, _, _) = finishExp' ~newWhat:(ASet(lv,lvt))
-                                    se2 (snd (castTo ~kind:ConditionalConversion t2 tresult e2')) tresult in
-                let (se3, _, _) = finishExp' ~newWhat:(ASet(lv,lvt))
-                                    se3 (snd (castTo ~kind:ConditionalConversion t3 tresult e3')) tresult in
+                let (se2, _, _) = finishExp'' ~newWhat:(ASet(lv,lvt))
+                                    (se2, snd (castTo ~kind:ConditionalConversion t2 tresult e2'), tresult) in
+                let (se3, _, _) = finishExp'' ~newWhat:(ASet(lv,lvt))
+                                    (se3, snd (castTo ~kind:ConditionalConversion t3 tresult e3'), tresult) in
                 finishExp (doCondition asconst e1 se2 se3) (Lval(lv)) tresult
         end
       end
