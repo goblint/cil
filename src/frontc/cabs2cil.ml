@@ -2397,16 +2397,6 @@ let annonCompFieldName = "__annonCompField"
 
 
 (* Utility ***)
-let rec replaceLastInList
-    (lst: A.expression list)
-    (how: A.expression -> A.expression) : A.expression list=
-  match lst with
-    [] -> []
-  | [e] -> [how e]
-  | h :: t -> h :: replaceLastInList t how
-
-
-
 
 
 let convBinOp (bop: A.binary_operator) : binop =
