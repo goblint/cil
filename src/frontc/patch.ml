@@ -643,8 +643,12 @@ begin
       (mustEq pattr1 tattr1);
       (mustEq pattr2 tattr2);
       (unifyDeclType ptype ttype)
-  | ARRAY(ptype, pattr, psz),
-    ARRAY(ttype, tattr, tsz) ->
+  | ARRAY(ptype, pattr, None),
+    ARRAY(ttype, tattr, None) ->
+      (mustEq pattr tattr);
+      (unifyDeclType ptype ttype)
+  | ARRAY(ptype, pattr, Some psz),
+    ARRAY(ttype, tattr, Some tsz) ->
       (mustEq pattr tattr);
       (unifyDeclType ptype ttype) @
       (unifyExpr psz tsz)
@@ -734,8 +738,12 @@ begin
       (mustEq pop top);
       (ue pexp1 texp1) @
       (ue pexp2 texp2)
-  | QUESTION(p1, p2, p3),
-    QUESTION(t1, t2, t3) ->
+  | QUESTION(p1, None, p3),
+    QUESTION(t1, None, t3) ->
+      (ue p1 t1) @
+      (ue p3 t3)
+  | QUESTION(p1, Some p2, p3),
+    QUESTION(t1, Some t2, t3) ->
       (ue p1 t1) @
       (ue p2 t2) @
       (ue p3 t3)
