@@ -4139,8 +4139,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         | A.PAREN e1 ->
             doExp asconst (A.UNARY(uop, e1)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
-           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
-           A.CAST _ (* A GCC extension *)) -> begin
+           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _) -> begin
              let uop' = if uop = A.PREINCR then PlusA else MinusA in
              if asconst then
                ignore (warn "PREINCR or PREDECR in constant");
@@ -4148,9 +4147,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              let lv =
                match e' with
                  Lval x -> x
-               | CastE (_, _, Lval x) -> x (* A GCC extension. The operation is
-                                           done at the cast type. The result
-                                           is also of the cast type *)
                | _ -> E.s (error "Expected lval for ++ or --")
              in
              let tresult, result = doBinOp uop' e' t one intType in
@@ -4166,8 +4162,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         match e with
         | A.PAREN e1 -> doExp asconst (A.UNARY(uop,e1)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
-           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
-           A.CAST _ (* A GCC extension *) ) -> begin
+           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _) -> begin
              if asconst then
                ignore (warn "POSTINCR or POSTDECR in constant");
              (* If we do not drop the result then we must save the value *)
@@ -4176,10 +4171,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              let lv =
                match e' with
                  Lval x -> x
-               | CastE (_, _, Lval x) -> x (* GCC extension. The addition must
-                                           be be done at the cast type. The
-                                           result of this is also of the cast
-                                           type *)
                | _ -> E.s (error "Expected lval for ++ or --")
              in
              let tresult, opresult = doBinOp uop' e' t one intType in
@@ -4203,12 +4194,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
     | A.BINARY(A.ASSIGN, e1, e2) -> begin
         match e1 with
-        | A.CAST (t, A.SINGLE_INIT e) -> (* GCC extension *)
-            doExp asconst
-              (A.CAST (t,
-                       A.SINGLE_INIT (A.BINARY(A.ASSIGN, e,
-                                               A.CAST (t, A.SINGLE_INIT e2)))))
-              what
         | A.PAREN e1 -> doExp asconst (A.BINARY(A.ASSIGN,e1,e2)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ ) -> begin
@@ -4260,8 +4245,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         match e1 with
         | A.PAREN e1 -> doExp asconst (A.BINARY(bop,e1,e2)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
-           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
-           A.CAST _ (* GCC extension *) ) -> begin
+           A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _) -> begin
              if asconst then
                ignore (warn "op_ASSIGN in constant");
              let bop' = match bop with
@@ -4281,8 +4265,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              let lv1 =
                match e1' with
                  Lval x -> x
-               | CastE (_, _, Lval x) -> x (* GCC extension. The operation and
-                                           the result are at the cast type  *)
                | _ -> E.s (error "Expected lval for assignment with arith")
              in
              let (se2, e2', t2) = doExp false e2 (AExp None) in
