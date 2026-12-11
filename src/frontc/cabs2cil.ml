@@ -3502,20 +3502,15 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
     | _ -> e, t
   in
   (* Before we return we call finishExp *)
-  let finishExp': type b. newWhat:b expAction ->
-chunk ->
-exp ->
-typ ->
-b = fun (type b) ~(newWhat:b expAction)
-                (se: chunk) (e: exp) (t: typ) : b -> (* TODO: why need parens around return type here? *)
-    match newWhat with
-    | ADrop -> SynthetizeLoc.doChunkTail se
-    | AType -> t
-    | AExpLeaveArrayFun ->
+  let finishExp'': type b. newWhat:b expAction -> b -> b = fun (type b) ~(newWhat:b expAction) (r: b) : b -> (* TODO: why need parens around return type here? *)
+    match newWhat, r with
+    | ADrop, se -> SynthetizeLoc.doChunkTail se
+    | AType, t -> t
+    | AExpLeaveArrayFun, (se, e, t) ->
         (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
                       construct *)
-    | AExp _ ->
+    | AExp _, (se, e, t) ->
         let (e', t') = processArrayFun e t in
 (*
         ignore (E.log "finishExp: e'=%a, t'=%a\n"
@@ -3523,7 +3518,7 @@ b = fun (type b) ~(newWhat:b expAction)
 *)
         (SynthetizeLoc.doChunkTail se, e', t')
 
-    | ASet (lv, lvt) -> begin
+    | ASet (lv, lvt), (se, e, t) -> begin
         (* See if the set was done already *)
         match e with
           Lval(lv') when lv == lv' ->
@@ -3536,6 +3531,20 @@ b = fun (type b) ~(newWhat:b expAction)
 *)
             (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
     end
+  in
+  (* Before we return we call finishExp *)
+  let finishExp': type b. newWhat:b expAction ->
+chunk ->
+exp ->
+typ ->
+b = fun (type b) ~(newWhat:b expAction)
+                (se: chunk) (e: exp) (t: typ) : b -> (* TODO: why need parens around return type here? *)
+    match newWhat with
+    | ADrop -> finishExp'' ~newWhat se
+    | AType -> finishExp'' ~newWhat t
+    | AExpLeaveArrayFun -> finishExp'' ~newWhat (se, e, t)
+    | AExp _ -> finishExp'' ~newWhat (se, e, t)
+    | ASet _ -> finishExp'' ~newWhat (se, e, t)
   in
   let finishExp = finishExp' ~newWhat:what in
   let findField (n: string) (fidlist: fieldinfo list) : offset =
