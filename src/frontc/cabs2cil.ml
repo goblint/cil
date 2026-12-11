@@ -4939,7 +4939,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             A.NOTHING -> skipChunk
           | _ -> let (se2,_,_) = doExp false e2 ADrop in se2
         in
-        finishExp (doCondition asconst e1 se2 se3) zero intType (* TODO: drop zero fully? *)
+        finishExp ~newWhat:ADropFull (doCondition asconst e1 se2 se3) zero intType
 
     | A.QUESTION (e1, e2, e3) -> begin (* what is not ADrop *)
         (* Compile the conditional expression *)
