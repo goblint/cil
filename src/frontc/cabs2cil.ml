@@ -4939,7 +4939,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             A.NOTHING -> skipChunk
           | _ -> let (se2,_,_) = doExp false e2 ADrop in se2
         in
-        finishExp (doCondition asconst e1 se2 se3) zero intType
+        finishExp (doCondition asconst e1 se2 se3) zero intType (* TODO: drop zero fully? *)
 
     | A.QUESTION (e1, e2, e3) -> begin (* what is not ADrop *)
         (* Compile the conditional expression *)
@@ -5104,7 +5104,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
         gnu_body_result := old_gnu;
         match !data with
-          None when isvoidbody -> finishExp se zero voidType
+          None when isvoidbody -> finishExp ~newWhat:ADropFull se zero voidType
         | None -> E.s (bug "Cannot find COMPUTATION in GNU.body")
         | Some (e, t) -> finishExp se e t
     end
