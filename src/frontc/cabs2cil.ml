@@ -3998,7 +3998,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           match what with
             AExp (Some _) -> AExp (Some typ)
           | AExp None -> what
-          | ADropFull | ADrop | AType | AExpLeaveArrayFun -> what
+          | ADropFull | ADrop -> ADropFull (* Turn ADrop into ADropFull for recursive call. Otherwise both the recursive call and finishExp will add a Pure instruction with the same expression. *)
+          | AType | AExpLeaveArrayFun -> what
           | ASet (lv, lvt) ->
               (* If the cast from typ to lvt would be dropped, then we
                  continue with a Set *)
