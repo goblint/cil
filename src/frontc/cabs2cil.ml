@@ -2787,11 +2787,11 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
 
         and loop i = function
             [] -> []
-          | (kname, attrs, A.NOTHING, cloc) :: rest ->
+          | (kname, attrs, None, cloc) :: rest ->
               (* use the passed-in 'i' as the value, since none specified *)
               processName kname attrs i (convLoc cloc) rest
 
-          | (kname, attrs, e, cloc) :: rest ->
+          | (kname, attrs, Some e, cloc) :: rest ->
               (* constant-eval 'e' to determine tag value *)
               let e' = getIntConstExp e in
               let e'' =
@@ -3028,7 +3028,7 @@ and doAttr (a: A.attribute) : attribute list =
         | A.UNARY(A.ADDROF, aa) -> AAddrOf (ae aa)
         | A.MEMBEROFPTR (aa1, s) -> ADot(AStar(ae aa1), s)
         | A.INDEX(aa1, aa2) -> AIndex(ae aa1, ae aa2)
-        | A.QUESTION(aa1, aa2, aa3) -> AQuestion(ae aa1, ae aa2, ae aa3)
+        | A.QUESTION(aa1, Some aa2, aa3) -> AQuestion(ae aa1, ae aa2, ae aa3)
         | _ ->
             ignore (E.log "Invalid expression in attribute: ");
             withCprint Cprint.print_expression a;
@@ -3170,8 +3170,8 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
     | A.ARRAY (d, al, len) ->
         let lo =
           match len with
-          | A.NOTHING -> None
-          | _ ->
+          | None -> None
+          | Some len ->
             begin
               (* Check that len is a constant expression.
                   We used to also cast the length to int here, but that's
@@ -3313,7 +3313,7 @@ and isVariableSizedArray (dt: A.decl_type): (A.decl_type * chunk * exp list) opt
   let isVLA = ref false in
   let rec handleTopLevel (dt: A.decl_type): (A.decl_type * chunk * exp list) =
     match dt with
-    | ARRAY (dt, al, lo) when lo != A.NOTHING ->
+    | ARRAY (dt, al, Some lo) ->
       let dt', chunk', exp' = handleTopLevel dt in
       (* Try to compile the expression to a constant *)
       let (se, e', _) = doExp true lo (AExp (Some intType)) in
@@ -3321,13 +3321,13 @@ and isVariableSizedArray (dt: A.decl_type): (A.decl_type * chunk * exp list) opt
         begin
           isVLA := true;
           let new_e = if doPureExp lo = None then [e'] else [] in
-          ARRAY (dt', al, lo),  se @@ chunk', new_e @ exp' (* here we need this to be replaced with the size we just computed *)
+          ARRAY (dt', al, Some lo),  se @@ chunk', new_e @ exp' (* here we need this to be replaced with the size we just computed *)
         end
       else
-        ARRAY (dt', al, lo), chunk', exp'
-    | ARRAY (dt, al, lo) ->
+        ARRAY (dt', al, Some lo), chunk', exp'
+    | ARRAY (dt, al, None) ->
         let dt', chunk', exp' = handleTopLevel dt in
-        ARRAY (dt', al, lo), chunk', exp'
+        ARRAY (dt', al, None), chunk', exp'
     | PTR (al, dt) ->
       let dt', chunk', exp' = handleTopLevel dt in
       PTR (al, dt'), chunk', exp'
@@ -3594,10 +3594,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   try
     match e with
     | A.PAREN e -> E.s (bug "stripParen")
-    | A.NOTHING when what = ADrop -> finishExp empty (integer 0) intType
-    | A.NOTHING ->
-        let res = Const(CStr ("exp_nothing", No_encoding)) in
-        finishExp empty res (typeOf res)
 
     (* Do the potential lvalues first *)
     | A.VARIABLE n -> begin
@@ -4100,9 +4096,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             doExp false
               (A.COMMA (replaceLastInList el (fun e -> A.UNARY(A.ADDROF, e))))
               what
-        | A.QUESTION (e1, e2, e3) -> (* GCC extension *)
+        | A.QUESTION (e1, Some e2, e3) -> (* GCC extension *)
             doExp false
-              (A.QUESTION (e1, A.UNARY(A.ADDROF, e2), A.UNARY(A.ADDROF, e3)))
+              (A.QUESTION (e1, Some (A.UNARY(A.ADDROF, e2)), A.UNARY(A.ADDROF, e3)))
               what
         | A.PAREN e1 ->
             doExp false (A.UNARY(A.ADDROF, e1)) what
@@ -4159,9 +4155,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.UNARY(uop, e))))
               what
-        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, A.UNARY(uop, e2q),
+              (A.QUESTION (e1, Some (A.UNARY(uop, e2q)),
                            A.UNARY(uop, e3q)))
               what
         | A.PAREN e1 ->
@@ -4197,9 +4193,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.UNARY(uop, e))))
               what
-        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, A.UNARY(uop, e2q), A.UNARY(uop, e3q)))
+              (A.QUESTION (e1, Some (A.UNARY(uop, e2q)), A.UNARY(uop, e3q)))
               what
         | A.PAREN e1 -> doExp asconst (A.UNARY(uop,e1)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
@@ -4245,9 +4241,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.BINARY(A.ASSIGN, e, e2))))
               what
-        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, A.BINARY(A.ASSIGN, e2q, e2),
+              (A.QUESTION (e1, Some (A.BINARY(A.ASSIGN, e2q, e2)),
                            A.BINARY(A.ASSIGN, e3q, e2)))
               what
         | A.CAST (t, A.SINGLE_INIT e) -> (* GCC extension *)
@@ -4310,9 +4306,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.BINARY(bop, e, e2))))
               what
-        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, A.BINARY(bop, e2q, e2),
+              (A.QUESTION (e1, Some (A.BINARY(bop, e2q, e2)),
                            A.BINARY(bop, e3q, e2)))
               what
         | A.PAREN e1 -> doExp asconst (A.BINARY(bop,e1,e2)) what
@@ -4911,8 +4907,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         let (se3,_,_) = doExp false e3 ADrop in
         let se2 =
           match e2 with
-            A.NOTHING -> skipChunk
-          | _ -> let (se2,_,_) = doExp false e2 ADrop in se2
+            None -> skipChunk
+          | Some e2 -> let (se2,_,_) = doExp false e2 ADrop in se2
         in
         finishExp (doCondition asconst e1 se2 se3) zero intType
 
@@ -4923,13 +4919,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            the type of the result *)
         let se2, e2'o (* is an option. None means use e1 *), e_of_t2, t2 =
           match e2 with
-            A.NOTHING -> begin (* The same as the type of e1 *)
+            None -> begin (* The same as the type of e1 *)
               match ce1 with
                 CEExp (_, e1') -> empty, None, Some e1', typeOf e1' (* Do not promote
                                                              to bool *)
               | _ -> empty, None, None, intType
             end
-          | _ ->
+          | Some e2 ->
               let se2, e2', t2 = doExp asconst e2 (AExp None) in
               se2, Some e2', Some e2', t2
         in
@@ -6131,7 +6127,7 @@ and doAliasFun vtype (thisname:string) (othername:string)
                (argsToList formals) in
   let call = A.CALL (A.VARIABLE othername, args) in
   let stmt = if isVoidType rt then A.COMPUTATION(call, loc)
-                              else A.RETURN(call, loc, loc)
+                              else A.RETURN(Some call, loc, loc)
   in
   let body = { A.blabels = []; A.battrs = []; A.bstmts = [stmt] } in
   let fdef = A.FUNDEF (sname, body, loc, loc) in
@@ -6973,7 +6969,8 @@ and doStatement (s : A.statement) : chunk =
         enterScope (); (* Just in case we have a declaration *)
         let (se1, _, _) =
           match fc1 with
-            FC_EXP e1 -> doExp false e1 ADrop
+          | FC_EXP None -> (empty, zero, voidType)
+          | FC_EXP (Some e1) -> doExp false e1 ADrop
           | FC_DECL d1 -> (doDecl false false d1, zero, voidType) (* doDecl may modify currentLoc and currentExpLoc! *)
         in
         (* First instruction (assignment) in for loop initializer has non-synthetic statement location before for loop.
@@ -6983,7 +6980,11 @@ and doStatement (s : A.statement) : chunk =
         (* Reset both locations due to doDecl (see above). *)
         currentLoc := loc'; (* TODO: Why is statement location not synthetic here? Not needed? *)
         currentExpLoc := SynthetizeLoc.doLoc e3_loc';
-        let (se3, _, _) = doExp false e3 ADrop in (* doExp does doChunkTail *)
+        let (se3, _, _) =
+          match e3 with
+          | None -> (empty, zero, voidType)
+          | Some e3 -> doExp false e3 ADrop (* doExp does doChunkTail *)
+        in
         let se3 = SynthetizeLoc.doChunkHead se3 in (* So just doChunkHead is enough *)
         startLoop false;
         (* TODO: Are these locations ever used in doStatement? Why not synthetic? *)
@@ -6999,9 +7000,9 @@ and doStatement (s : A.statement) : chunk =
           currentLoc := SynthetizeLoc.doLoc loc';
           currentExpLoc := SynthetizeLoc.doLoc e2_loc';
           match e2 with
-            A.NOTHING -> (* This means true *)
+            None -> (* This means true *)
               se1 @@ loopChunk (consLabLoopCondition s' @@ s'')
-          | _ ->
+          | Some e2 ->
               se1 @@ loopChunk (consLabLoopCondition (doCondition false e2 skipChunk break_cond)
                                 @@ s' @@ s'')
         in
@@ -7018,7 +7019,7 @@ and doStatement (s : A.statement) : chunk =
         currentLoc := loc';
         continueOrLabelChunk loc'
 
-    | A.RETURN (A.NOTHING, loc, eloc) ->
+    | A.RETURN (None, loc, eloc) ->
         let loc' = convLoc loc in
         let eloc' = convLoc eloc in
         currentLoc := loc';
@@ -7027,7 +7028,7 @@ and doStatement (s : A.statement) : chunk =
           ignore (warn "Return statement without a value in function returning %a" d_type !currentReturnType);
         returnChunk None loc' eloc'
 
-    | A.RETURN (e, loc, eloc) ->
+    | A.RETURN (Some e, loc, eloc) ->
         let loc' = convLoc loc in
         let eloc' = convLoc eloc in
         currentLoc := loc';

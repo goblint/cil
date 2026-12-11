@@ -71,7 +71,7 @@ let handleLoc l =
 *)
 let smooth_expression lst =
   match lst with
-    [] -> NOTHING
+    [] -> assert false
   | [expr] -> expr
   | _ -> COMMA (lst)
 
@@ -357,7 +357,7 @@ let transformOffsetOf (speclist, dtype) member =
 %type <Cabs.constant * cabsloc> constant
 %type <int64 list Queue.t * Cabs.wchar_type * cabsloc> string_list
 %type <Cabs.expression * Cabs.cabsloc> expression
-%type <Cabs.expression> opt_expression
+%type <Cabs.expression option> opt_expression
 %type <Cabs.init_expression> init_expression
 %type <Cabs.expression list * cabsloc> comma_expression
 %type <Cabs.expression list * cabsloc> paren_comma_expression
@@ -863,9 +863,9 @@ arguments:
 
 opt_expression:
 	        /* empty */
-	        	{NOTHING}
+	        	{None}
 |	        comma_expression
-	        	{smooth_expression (fst $1)}
+	        	{Some (smooth_expression (fst $1))}
 ;
 
 comma_expression:
@@ -875,8 +875,8 @@ comma_expression:
 ;
 
 comma_expression_opt:
-                /* empty */         { NOTHING }
-|               comma_expression    { smooth_expression (fst $1) }
+                /* empty */         { None }
+|               comma_expression    { Some (smooth_expression (fst $1)) }
 ;
 
 paren_comma_expression:
@@ -974,9 +974,9 @@ statement_no_null:
 	                         {CASERANGE (fst $2, fst $4, $6, joinLoc $1 $7, joinLoc $1 $5)}
 |   DEFAULT COLON statement location
 	                         {DEFAULT ($3, joinLoc $1 $4, joinLoc $1 $2)}
-|   RETURN SEMICOLON		 {RETURN (NOTHING, joinLoc $1 $2, cabslu)}
+|   RETURN SEMICOLON		 {RETURN (None, joinLoc $1 $2, cabslu)}
 |   RETURN comma_expression SEMICOLON
-	                         {RETURN (smooth_expression (fst $2), joinLoc $1 $3, joinLoc (snd $2) $3)}
+	                         {RETURN (Some (smooth_expression (fst $2)), joinLoc $1 $3, joinLoc (snd $2) $3)}
 |   BREAK SEMICOLON     {BREAK (joinLoc $1 $2)}
 |   CONTINUE SEMICOLON	 {CONTINUE (joinLoc $1 $2)}
 |   GOTO IDENT SEMICOLON
@@ -1197,8 +1197,8 @@ enum_list: /* (* ISO 6.7.2.2. Accumulate in reverse to avoid quadratic appends. 
 |   enum_list COMMA error               { $1 }
 ;
 enumerator:
-    IDENT attributes			{(fst $1, $2, NOTHING, snd $1)}
-|   IDENT attributes EQ expression		{(fst $1, $2, fst $4, snd $1)}
+    IDENT attributes			{(fst $1, $2, None, snd $1)}
+|   IDENT attributes EQ expression		{(fst $1, $2, Some (fst $4), snd $1)}
 ;
 
 
@@ -1223,7 +1223,7 @@ direct_decl: /* (* ISO 6.7.5 *) */
                                      (n, ARRAY(decl, $3, $4)) }
 |   direct_decl LBRACKET attributes error RBRACKET
                                    { let (n, decl) = $1 in
-                                     (n, ARRAY(decl, $3, NOTHING)) }
+                                     (n, ARRAY(decl, $3, None)) }
 |   direct_decl parameter_list_startscope rest_par_list RPAREN
                                    { let (n, decl) = $1 in
                                      let (params, isva) = $3 in
@@ -1628,7 +1628,7 @@ conditional_attr:
     logical_or_attr                        { $1 }
 /* This is in conflict for now */
 |   logical_or_attr QUEST conditional_attr COLON conditional_attr
-                                          { QUESTION($1, $3, $5) }
+                                          { QUESTION($1, Some $3, $5) }
 
 assignment_attr:
     conditional_attr              { $1 }
@@ -1684,7 +1684,7 @@ asmoperandsne:
 
 asmoperand:
      asmopname const_raw_string LPAREN expression RPAREN    { ($1, fst $2, fst $4) }
-|    asmopname const_raw_string LPAREN error RPAREN         { ($1, fst $2, NOTHING ) }
+// |    asmopname const_raw_string LPAREN error RPAREN         { ($1, fst $2, None ) } (* TODO: when error? *)
 ;
 
 asminputs:

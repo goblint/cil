@@ -209,7 +209,7 @@ and childrenTypeSpecifier vis ts =
   | Tenum (n, Some ei, extraAttrs) ->
       let doOneEnumItem ((s, attrs, e, loc) as ei) =
         let attrs' = visitCabsAttributes vis attrs in
-        let e' = visitCabsExpression vis e in
+        let e' = Option.map (visitCabsExpression vis) e in (* TODO: noCopy? *)
         if attrs' != attrs || e' != e then (s, attrs', e', loc) else ei
       in
       vis#vEnterScope ();
@@ -259,7 +259,7 @@ and childrenDeclType isfundef vis dt =
   | ARRAY (dt1, al, e) ->
       let dt1' = visitCabsDeclType vis isfundef dt1 in
       let al' = mapNoCopy (childrenAttribute vis) al in
-      let e'= visitCabsExpression vis e in
+      let e'= Option.map (visitCabsExpression vis) e in (* TODO: noCopy? *)
       if dt1' != dt1 || al' != al || e' != e then ARRAY(dt1', al', e') else dt
   | PTR (al, dt1) ->
       let al' = mapNoCopy (childrenAttribute vis) al in
@@ -388,7 +388,7 @@ and childrenStatement vis s =
       let fc1' =
         match fc1 with
           FC_EXP e1 ->
-            let e1' = ve e1 in
+            let e1' = Option.map ve e1 in (* TODO: noCopy? *)
             if e1' != e1 then FC_EXP e1' else fc1
         | FC_DECL d1 ->
             let d1' =
@@ -398,15 +398,15 @@ and childrenStatement vis s =
             in
             if d1' != d1 then FC_DECL d1' else fc1
       in
-      let e2' = ve e2 in
-      let e3' = ve e3 in
+      let e2' = Option.map ve e2 in (* TODO: noCopy? *)
+      let e3' = Option.map ve e3 in (* TODO: noCopy? *)
       let s4' = vs l s4 in
       let _ = vis#vExitScope () in
       if fc1' != fc1 || e2' != e2 || e3' != e3 || s4' != s4
       then FOR (fc1', fc_loc, e2', e2_loc, e3', e3_loc, s4', l, el) else s
   | BREAK _ | CONTINUE _ | GOTO _ -> s
   | RETURN (e, l, el) ->
-      let e' = ve e in
+      let e' = Option.map ve e in (* TODO: noCopy? *)
       if e' != e then RETURN (e', l, el) else s
   | SWITCH (e, s1, l, el) ->
       let e' = ve e in
@@ -463,7 +463,7 @@ and visitCabsExpression vis (e: expression) : expression =
 and childrenExpression vis e =
   let ve e = visitCabsExpression vis e in
   match e with
-    NOTHING | LABELADDR _ -> e
+  | LABELADDR _ -> e
   | UNARY (uo, e1) ->
       let e1' = ve e1 in
       if e1' != e1 then UNARY (uo, e1') else e
@@ -473,7 +473,7 @@ and childrenExpression vis e =
       if e1' != e1 || e2' != e2 then BINARY (bo, e1', e2') else e
   | QUESTION (e1, e2, e3) ->
       let e1' = ve e1 in
-      let e2' = ve e2 in
+      let e2' = Option.map ve e2 in (* TODO: noCopy? *)
       let e3' = ve e3 in
       if e1' != e1 || e2' != e2 || e3' != e3 then
         QUESTION (e1', e2', e3') else e
