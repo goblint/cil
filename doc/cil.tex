@@ -455,14 +455,6 @@ infinite loop in this code.)
 
 \item CIL contains support for GCC inline assembly
 
-\item CIL compiles away the GCC extension that allows many kinds of constructs
-to be used as lvalues:
-
-\begin{cilcode}[local]
-   int x, y, z;
-   return &(x ? y : z) - & (x ++, x);
-\end{cilcode}
-
 \item All types are computed and explicit casts are inserted for all
 promotions and conversions that a compiler must insert:
 

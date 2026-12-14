@@ -166,7 +166,6 @@ addTest("test/const-struct-init WARNINGS_ARE_ERRORS=1");
 addTest("test/warnings-noreturn WARNINGS_ARE_ERRORS=1");
 addTest("testrun/warnings-unused-label WARNINGS_ARE_ERRORS=1");
 addTest("test/warnings-cast WARNINGS_ARE_ERRORS=1");
-addTest("testrun/castincr WARNINGS_ARE_ERRORS=1");
 addTest("test/castunion");
 addTest("test/castcall");
 
@@ -425,7 +424,6 @@ addTest("testrun/wchar7");
 addTest("testrun/escapes");
 addTest("test-bad1/wchar-bad ");
 addTest("testrun/addrof3 _GNUCC=1");
-addTest("testrun/lval1 _GNUCC=1");
 #MIA: addTest("test/bind2 EXTRAARGS=--allowInlineAssembly");
 #addToGroup("test/bind2", "slow");
 addTest("testrun/addr-array");
