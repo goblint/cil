@@ -181,7 +181,7 @@ and sliceTypeAll (t : typ) : typ =
   with Not_found ->
     let cinfo =
       let name = ("var_" ^ (getTypeName t)) in
-      if debug then ignore (E.log "creating %s\n" name);
+      if debug then E.log "creating %s\n" name;
       try
         Hashtbl.find varCompInfos ts
       with Not_found ->
@@ -211,7 +211,7 @@ and sliceTypeAll (t : typ) : typ =
     t'
 
 and sliceLval (i : int) (lv : lval) : lval =
-  if debug then ignore (E.log "lval %a\n" d_lval lv);
+  if debug then E.log "lval %a\n" d_lval lv;
   let lh, offset = lv in
   match lh with
   | Var vinfo ->
@@ -227,7 +227,7 @@ and sliceLval (i : int) (lv : lval) : lval =
       Mem (sliceExp i e), offset
 
 and sliceExp (i : int) (e : exp) : exp =
-  if debug then ignore (E.log "exp %a\n" d_exp e);
+  if debug then E.log "exp %a\n" d_exp e;
   match e with
   | Const c -> Const c
   | Lval lv -> Lval (sliceLval i lv)
@@ -283,14 +283,14 @@ let sliceVar (vinfo : varinfo) : unit =
   if hasAttribute "var_sliced" vinfo.vattr then
     E.s (bug "tried to slice a var twice");
   let t = sliceTypeAll vinfo.vtype in
-  if debug then ignore (E.log "setting %s type to %a\n" vinfo.vname d_type t);
+  if debug then E.log "setting %s type to %a\n" vinfo.vname d_type t;
   vinfo.vattr <- addAttribute (Attr ("var_sliced", [])) vinfo.vattr;
   vinfo.vtype <- t
 
 let sliceInstr (inst : instr) : instr list =
   match inst with
   | Set (lv, e, loc, eloc) ->
-      if debug then ignore (E.log "set %a %a\n" d_lval lv d_exp e);
+      if debug then E.log "set %a %a\n" d_lval lv d_exp e;
       let t = typeOfLval lv in
       foldRegions
         (fun i rest ->

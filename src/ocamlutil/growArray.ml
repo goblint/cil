@@ -23,7 +23,7 @@ let growTheArray (ga: 'a t) (len: int)
     (* Grow the array by 50% *)
     let newlen = toidx + 1 + len  / 2 in
 (*
-    ignore (E.log "growing an array to idx=%d (%s)\n" toidx why);
+    E.log "growing an array to idx=%d (%s)\n" toidx why;
 *)
     let data' = begin match ga.gaFill with
       Elem x ->

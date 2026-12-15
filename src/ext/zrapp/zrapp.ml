@@ -188,10 +188,10 @@ let get_loop_condition b =
 			   BinOp(LAnd,UnOp(LNot,e,intType),
 				 EC.stripNopCasts fe,intType),intType))
 	    | _,_ -> None)
-	| _, _ -> (if !debug then ignore(E.log "cond_finder: branches of %a not good\n"
-					   d_stmt if_stm);
+	| _, _ -> (if !debug then E.log "cond_finder: branches of %a not good\n"
+					   d_stmt if_stm;
 		   None))
-    | _ -> (if !debug then ignore(E.log "cond_finder: %a not an if\n" d_stmt if_stm);
+    | _ -> (if !debug then E.log "cond_finder: %a not an if\n" d_stmt if_stm;
 	    None)
   in
   let sl = skipEmpty b.bstmts in
@@ -199,11 +199,11 @@ let get_loop_condition b =
     ({skind = If(_,_,_,_,_); labels=[]; _} as s) :: rest ->
       get_cond_from_if s, rest
   | s :: _ ->
-      (if !debug then ignore(E.log "checkMover: %a is first, not an if\n"
-			       d_stmt s);
+      (if !debug then E.log "checkMover: %a is first, not an if\n"
+			       d_stmt s;
        None, sl)
   | [] ->
-      (if !debug then ignore(E.log "checkMover: no statements in loop block?\n");
+      (if !debug then E.log "checkMover: no statements in loop block?\n";
        None, sl)
 
 
@@ -306,10 +306,10 @@ class zraCilPrinterClass : cilPrinter = object (self)
     else if (H.mem genvHtbl v.vname) && not(self#checkVi v) then
       ignore( warn "name %s has already been declared globally with different varinfo" v.vname)
     else if not v.vglob then
-      (if !debug then ignore(E.log "zrapp: adding %s to local pp environment\n" v.vname);
+      (if !debug then E.log "zrapp: adding %s to local pp environment\n" v.vname;
       H.add lenvHtbl v.vname v)
     else
-      (if !debug then ignore(E.log "zrapp: adding %s to global pp envirnoment\n" v.vname);
+      (if !debug then E.log "zrapp: adding %s to global pp envirnoment\n" v.vname;
        H.add genvHtbl v.vname v) in
     (* First the storage modifiers *)
     self#pLineDirective v.vdecl ++

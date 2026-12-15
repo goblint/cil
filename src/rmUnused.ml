@@ -795,7 +795,7 @@ let removeUnused ?(isRoot : rootsFilter = isDefaultRoot) file =
   else
     begin
       if !E.verboseFlag then
-        ignore (E.log "Removing unused temporaries\n" );
+        E.log "Removing unused temporaries\n";
 
       if Trace.traceActive "printCilTree" then
 	dumpFile defaultCilPrinter stdout "stdout" file;
@@ -824,8 +824,8 @@ let removeUnused ?(isRoot : rootsFilter = isDefaultRoot) file =
       if false && removedLocals != [] then
 	let count = List.length removedLocals in
 	if count > 2000 then
-	  ignore (E.warn "%d unused local variables removed" count)
+	  E.warn "%d unused local variables removed" count
 	else
-	  ignore (E.warn "%d unused local variables removed:@!%a"
-		    count (docList ~sep:(chr ',' ++ break) text) removedLocals)
+	  E.warn "%d unused local variables removed:@!%a"
+		    count (docList ~sep:(chr ',' ++ break) text) removedLocals
     end

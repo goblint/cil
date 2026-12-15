@@ -362,7 +362,7 @@ and checkCompInfo (isadef: defuse) comp =
             if w < 0 || w > bitsSizeOf (TInt(ik, a)) then
               ignore (warn "Wrong width (%d) in bitfield" w)
         | _, Some w ->
-            ignore (E.error "Bitfield on a non integer type")
+            E.error "Bitfield on a non integer type"
         | _ -> ());
         checkAttributes f.fattr
       in
@@ -457,7 +457,7 @@ and checkOffset basetyp : offset -> typ = function
 
 and checkExpType (isconst: bool) (e: exp) (t: typ) =
   let t' = checkExp isconst e in (* compute the type *)
-  (* ignore(E.log "checkType %a %a\n" d_plainexp e d_plaintype t); *)
+  (* E.log "checkType %a %a\n" d_plainexp e d_plaintype t; *)
   typeMatch t' t
 
 (* Check an expression. isconst specifies if the expression occurs in a
@@ -1051,7 +1051,7 @@ let rec checkGlobal = function
 
 
 let checkFile flags fl =
-  if !E.verboseFlag then ignore (E.log "Checking file %s\n" fl.fileName);
+  if !E.verboseFlag then E.log "Checking file %s\n" fl.fileName;
   valid := true;
   List.iter
     (function
@@ -1066,8 +1066,8 @@ let checkFile flags fl =
       if !isadef = Used then
 	begin
 	  valid := false;
-          ignore (E.warn "Compinfo %s is referenced but not defined"
-                    (compFullName comp))
+          E.warn "Compinfo %s is referenced but not defined"
+                    (compFullName comp)
 	end)
     compUsed;
   (* Check that for all enum tags there is a definition *)
@@ -1076,8 +1076,8 @@ let checkFile flags fl =
       if !isadef = Used then
 	begin
 	  valid := false;
-          ignore (E.warn "Enuminfo %s is referenced but not defined"
-                    enum.ename)
+          E.warn "Enuminfo %s is referenced but not defined"
+                    enum.ename
 	end)
     enumUsed;
   (* Clean the hashes to let the GC do its job *)
@@ -1092,12 +1092,12 @@ let checkFile flags fl =
   H.clear typUsed;
   varNamesList := [];
   if !E.verboseFlag then
-    ignore (E.log "Finished checking file %s\n" fl.fileName);
+    E.log "Finished checking file %s\n" fl.fileName;
   !valid
 
 
 let checkStandaloneExp ~(vars: varinfo list) (exp: exp) =
-  if !E.verboseFlag then ignore (E.log "Checking exp %a\n" d_exp exp);
+  if !E.verboseFlag then E.log "Checking exp %a\n" d_exp exp;
   valid := true;
   List.iter defineVariable vars;
 
@@ -1115,5 +1115,5 @@ let checkStandaloneExp ~(vars: varinfo list) (exp: exp) =
   H.clear typUsed;
   varNamesList := [];
   if !E.verboseFlag then
-    ignore (E.log "Finished checking exp %a\n" d_exp exp);
+    E.log "Finished checking exp %a\n" d_exp exp;
   !valid

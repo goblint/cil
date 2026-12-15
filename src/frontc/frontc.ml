@@ -190,7 +190,7 @@ and lexer () =
 (* just parse *)
 and parse_to_cabs_inner (fname : string) =
   try
-    if !E.verboseFlag then ignore (E.log "Frontc is parsing %s\n" fname);
+    if !E.verboseFlag then E.log "Frontc is parsing %s\n" fname;
     flush !E.logChannel;
     (* if !E.verboseFlag then ignore @@ Parsing.set_trace true; *)
     let lexbuf = Clexer.init ~filename:fname in
@@ -199,13 +199,13 @@ and parse_to_cabs_inner (fname : string) =
     Clexer.finish ();
     (fname, cabs)
   with (Sys_error msg) -> begin
-    ignore (E.log "Cannot open %s : %s\n" fname msg);
+    E.log "Cannot open %s : %s\n" fname msg;
     Clexer.finish ();
     close_output ();
     raise (ParseError("Cannot open " ^ fname ^ ": " ^ msg ^ "\n"))
   end
   | Parsing.Parse_error -> begin
-      ignore (E.log "Parsing error");
+      E.log "Parsing error";
       Clexer.finish ();
       close_output ();
       (* raise (ParseError("Parse error")) *)
@@ -214,7 +214,7 @@ and parse_to_cabs_inner (fname : string) =
   end
   | e -> begin
       let bt = Printexc.get_raw_backtrace () in
-      ignore (E.log "Caught %s while parsing\n" (Printexc.to_string e));
+      E.log "Caught %s while parsing\n" (Printexc.to_string e);
       Clexer.finish ();
       Printexc.raise_with_backtrace e bt
   end
@@ -223,7 +223,7 @@ and parse_to_cabs_inner (fname : string) =
 (* print to safec.proto.h the prototypes of all functions that are defined *)
 let printPrototypes ((fname, file) : Cabs.file) : unit =
 begin
-  (*ignore (E.log "file has %d defns\n" (List.length file));*)
+  (*E.log "file has %d defns\n" (List.length file);*)
 
   let chan = open_out "safec.proto.h" in
   ignore (fprintf chan "/* generated prototypes file, %d defs */\n" (List.length file));
@@ -254,8 +254,8 @@ begin
 
   ignore (fprintf chan "\n/* wrote %d prototypes */\n" !counter);
   close_out chan;
-  ignore (E.log "printed %d prototypes from %d defns to safec.proto.h\n"
-                !counter (List.length file))
+  E.log "printed %d prototypes from %d defns to safec.proto.h\n"
+                !counter (List.length file)
 end
 
 
@@ -278,7 +278,7 @@ let parse_with_cabs fname = parse_helper fname
 
 let parse_standalone_exp s =
   try
-    if !E.verboseFlag then ignore (E.log "Frontc is parsing string: %s\n" s);
+    if !E.verboseFlag then E.log "Frontc is parsing string: %s\n" s;
     flush !E.logChannel;
     (* if !E.verboseFlag then ignore @@ Parsing.set_trace true; *)
     let lexbuf = Clexer.initFromString s in
@@ -288,7 +288,7 @@ let parse_standalone_exp s =
     cabs
   with
   | Parsing.Parse_error -> begin
-      ignore (E.log "Parsing error");
+      E.log "Parsing error";
       Clexer.finish ();
       close_output ();
       (* raise (ParseError("Parse error")) *)
@@ -296,7 +296,7 @@ let parse_standalone_exp s =
       Printexc.raise_with_backtrace (ParseError("Parse error")) backtrace (* re-raise with captured inner backtrace *)
   end
   | e -> begin
-      ignore (E.log "Caught %s while parsing\n" (Printexc.to_string e));
+      E.log "Caught %s while parsing\n" (Printexc.to_string e);
       Clexer.finish ();
       raise e
   end

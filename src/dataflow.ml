@@ -114,21 +114,21 @@ module ForwardsDataFlow =
           match T.combinePredecessors s ~old:old d with
             None -> (* We are done here *)
               if !T.debug then
-                ignore (E.log "FF(%s): reached stmt %d with %a\n  implies the old state %a\n"
-                          T.name s.sid T.pretty d T.pretty old);
+                E.log "FF(%s): reached stmt %d with %a\n  implies the old state %a\n"
+                          T.name s.sid T.pretty d T.pretty old;
               None
           | Some d' -> begin
               (* We have changed the data *)
               if !T.debug then
-                ignore (E.log "FF(%s): weaken data for block %d: %a\n"
-                          T.name s.sid T.pretty d');
+                E.log "FF(%s): weaken data for block %d: %a\n"
+                          T.name s.sid T.pretty d';
               Some d'
           end
         with Not_found -> (* was bottom before *)
           let d' = T.computeFirstPredecessor s d in
           if !T.debug then
-            ignore (E.log "FF(%s): set data for block %d: %a\n"
-                      T.name s.sid T.pretty d');
+            E.log "FF(%s): set data for block %d: %a\n"
+                      T.name s.sid T.pretty d';
           Some d'
       in
       E.popContext ();
@@ -181,7 +181,7 @@ module ForwardsDataFlow =
     let processStmt (s: stmt) : unit =
       currentLoc := get_stmtLoc s.skind;
       if !T.debug then
-        ignore (E.log "FF(%s).stmt %d at %t\n" T.name s.sid d_thisloc);
+        E.log "FF(%s).stmt %d at %t\n" T.name s.sid d_thisloc;
 
       (* It must be the case that the block has some data *)
       let init: T.t =
@@ -241,8 +241,8 @@ module ForwardsDataFlow =
                     | GUse d ->  reachedStatement succ d
                     | GUnreachable ->
                         if !T.debug then
-                          ignore (E.log "FF(%s): Not exploring branch to %d\n"
-                                    T.name succ.sid);
+                          E.log "FF(%s): Not exploring branch to %d\n"
+                                    T.name succ.sid;
 
                         ()
                   in
@@ -274,15 +274,15 @@ module ForwardsDataFlow =
                   T.name s.sid))
          sources;
       if !T.debug then
-        ignore (E.log "\nFF(%s): processing\n"
-                  T.name);
+        E.log "\nFF(%s): processing\n"
+                  T.name;
       let rec fixedpoint () =
         if !T.debug && not (Queue.is_empty worklist) then
-          ignore (E.log "FF(%s): worklist= %a\n"
+          E.log "FF(%s): worklist= %a\n"
                     T.name
                     (docList (fun s -> num s.sid))
                     (List.rev
-                       (Queue.fold (fun acc s -> s :: acc) [] worklist)));
+                       (Queue.fold (fun acc s -> s :: acc) [] worklist));
         let keepgoing =
           try
             let s = Queue.take worklist in
@@ -290,7 +290,7 @@ module ForwardsDataFlow =
             true
           with Queue.Empty ->
             if !T.debug then
-              ignore (E.log "FF(%s): done\n\n" T.name);
+              E.log "FF(%s): done\n\n" T.name;
             false
         in
         if keepgoing then
@@ -374,7 +374,7 @@ module BackwardsDataFlow =
        addresses on its entry has changed. *)
     let processStmt (s: stmt) : bool =
       if !T.debug then
-        ignore (E.log "FF(%s).stmt %d\n" T.name s.sid);
+        E.log "FF(%s).stmt %d\n" T.name s.sid;
 
 
       (* Find the state before the branch *)
@@ -429,8 +429,8 @@ module BackwardsDataFlow =
       | Some d' ->
           (* We have changed the data *)
           if !T.debug then
-            ignore (E.log "BF(%s): set data for block %d: %a\n"
-                      T.name s.sid T.pretty d');
+            E.log "BF(%s): set data for block %d: %a\n"
+                      T.name s.sid T.pretty d';
           IH.replace T.stmtStartData s.sid d';
           true
 
@@ -440,15 +440,15 @@ module BackwardsDataFlow =
       let worklist: Cil.stmt Queue.t = Queue.create () in
       List.iter (fun s -> Queue.add s worklist) sinks;
       if !T.debug && not (Queue.is_empty worklist) then
-        ignore (E.log "\nBF(%s): processing\n"
-                  T.name);
+        E.log "\nBF(%s): processing\n"
+                  T.name;
       let rec fixedpoint () =
         if !T.debug &&  not (Queue.is_empty worklist) then
-          ignore (E.log "BF(%s): worklist= %a\n"
+          E.log "BF(%s): worklist= %a\n"
                     T.name
                     (docList (fun s -> num s.sid))
                     (List.rev
-                       (Queue.fold (fun acc s -> s :: acc) [] worklist)));
+                       (Queue.fold (fun acc s -> s :: acc) [] worklist));
         let keepgoing =
           try
             let s = Queue.take worklist in
@@ -468,7 +468,7 @@ module BackwardsDataFlow =
 
           with Queue.Empty ->
             if !T.debug then
-              ignore (E.log "BF(%s): done\n\n" T.name);
+              E.log "BF(%s): done\n\n" T.name;
             false
         in
         if keepgoing then
