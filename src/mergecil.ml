@@ -173,8 +173,8 @@
           are not already equivalent and the time we invoke the union operation
           we check type isomorphism which might change the equivalence classes *)
        (*
-     ignore (warn "unioning already equivalent nodes for %s(%d)"
-               nd1.nname nd1.nfidx);
+     warn "unioning already equivalent nodes for %s(%d)"
+               nd1.nname nd1.nfidx;
  *)
        nd1,
        fun x -> x )
@@ -225,8 +225,8 @@
  (*
  let union (nd1: 'a node) (nd2: 'a node) : 'a node * (unit -> unit) =
    if nd1 == nd2 && nd1.nname = "!!!intEnumInfo!!!" then begin
-     ignore (warn "unioning two identical nodes for %s(%d)"
-               nd1.nname nd1.nfidx);
+     warn "unioning two identical nodes for %s(%d)"
+               nd1.nname nd1.nfidx;
      nd1, fun x -> x
    end else
      union nd1 nd2
@@ -1431,7 +1431,7 @@
                List.iter2 (fun oldn a -> if oldn <> "" then a.vname <- oldn) oldnames fdec.sformals;
                (* Reflect them in the type *)
                setFormals fdec fdec.sformals
-            | None -> ignore (warnOpt "Cannot find %s in formalNames" origname)
+            | None -> warnOpt "Cannot find %s in formalNames" origname
            );
            (* See if we can remove this inline function *)
            if fdec'.svar.vinline && !merge_inlines then (
@@ -1452,7 +1452,7 @@
                if H.mem varUsedAlready fdec'.svar.vname then
                  if mergeInlinesRepeat () then repeatPass2 := true
                  else (
-                   ignore (warn "Inline function %s because it is used before it is defined" fdec'.svar.vname);
+                   warn "Inline function %s because it is used before it is defined" fdec'.svar.vname;
                    raise Not_found);
                let _ = union oldinode inode in
                (* Clean up the vreferenced bit in the new inline, so that we
@@ -1483,10 +1483,10 @@
                else
                  (* the checksums differ, so print a warning but keep the older one to avoid a link error later. *)
                  (* I think this is a reasonable approximation of what ld does. *)
-                 ignore (warn
+                 warn
                       "def'n of func %s at %a (sum %d) conflicts with the one at %a (sum %d); keeping the one at %a."
                       fdec'.svar.vname d_loc l sum d_loc prevLoc prevSum d_loc
-                      prevLoc)
+                      prevLoc
             )
            else
              (* not attempting to merge global functions, or it was static or inline *)
@@ -1646,8 +1646,8 @@
      (* Now check if we have inlines that we could not remove
         H.iter (fun name _ ->
           if not (H.mem inlinesRemoved name) then
-            ignore (warn "Could not remove inline %s. I have no idea why!"
-                      name))
+            warn "Could not remove inline %s. I have no idea why!"
+                      name)
           inlinesToRemove *))
 
  let merge (files : file list) (newname : string) : file =

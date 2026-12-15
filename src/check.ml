@@ -66,7 +66,7 @@ let checkAttributes (attrs: attribute list) : unit =
       [] -> ()
     | Attr(an, _) :: resta ->
         if an < lastname then
-          ignore (warn "Attributes not sorted");
+          warn "Attributes not sorted";
         loop an resta
   in
   loop "" attrs
@@ -96,7 +96,7 @@ let defineName s =
   if s = "" then
     E.s (bug "Empty name\n");
   if H.mem varNamesEnv s then
-    ignore (warn "Multiple definitions for %s" s);
+    warn "Multiple definitions for %s" s;
   H.add varNamesEnv s ()
 
 let defineVariable vi =
@@ -105,7 +105,7 @@ let defineVariable vi =
   varNamesList := (vi.vname, vi.vid) :: !varNamesList;
   (* Check the id *)
   if H.mem allVarIds vi.vid then
-    ignore (warn "Id %d is already defined (%s)" vi.vid vi.vname);
+    warn "Id %d is already defined (%s)" vi.vid vi.vname;
   H.add allVarIds vi.vid vi;
   (* And register it in the current scope also *)
   H.add varIdsEnv vi.vid vi
@@ -117,13 +117,13 @@ let checkVariable vi =
     let old = H.find varIdsEnv vi.vid in
     if vi != old then begin
       if vi.vname = old.vname then
-        ignore (warnContext "varinfos for %s not shared" vi.vname)
+        warnContext "varinfos for %s not shared" vi.vname
       else
-        ignore (warnContext "variables %s and %s share id %d"
-                  vi.vname old.vname vi.vid )
+        warnContext "variables %s and %s share id %d"
+                  vi.vname old.vname vi.vid
     end
   with Not_found ->
-    ignore (warn "Unknown id (%d) for %s" vi.vid vi.vname)
+    warn "Unknown id (%d) for %s" vi.vid vi.vname
 
 
 let startEnv () =
@@ -226,8 +226,8 @@ let rec checkType (t: typ) (ctx: ctxType) =
     | _ -> ctx <> CTNumeric
   in
   if not (checkContext t) then
-    ignore (warn "Type (%a) used in wrong context. Expected context: %a"
-              d_plaintype t d_context ctx);
+    warn "Type (%a) used in wrong context. Expected context: %a"
+              d_plaintype t d_context ctx;
   match t with
     (TVoid a | TBuiltin_va_list a) -> checkAttributes a
   | TInt (ik, a) -> checkAttributes a
@@ -240,7 +240,7 @@ let rec checkType (t: typ) (ctx: ctxType) =
   | TNamed (ti, a) ->
       checkAttributes a;
       if ti.tname = "" then
-        ignore (warnContext "Using a typeinfo for an empty-named type");
+        warnContext "Using a typeinfo for an empty-named type";
       checkTypeInfo Used ti
 
   | TComp (comp, a) ->
@@ -277,25 +277,25 @@ let rec checkType (t: typ) (ctx: ctxType) =
 and checkIntegralType (t: typ) =
   checkType t CTExp;
   if not (isIntegralType t) then
-    ignore (warn "Non-integral type")
+    warn "Non-integral type"
 
 (* Check that a type is a promoted arithmetic type *)
 and checkArithmeticType (t: typ) =
   checkType t CTExp;
   if not (isArithmeticType t) then
-    ignore (warn "Non-arithmetic type")
+    warn "Non-arithmetic type"
 
 (* Check that a type is a pointer type *)
 and checkPointerType (t: typ) =
   checkType t CTExp;
   if not (isPointerType t) then
-    ignore (warn "Non-pointer type")
+    warn "Non-pointer type"
 
 (* Check that a type is a scalar type *)
 and checkScalarType (t: typ) =
   checkType t CTExp;
   if not (isScalarType t) then
-    ignore (warn "Non-scalar type")
+    warn "Non-scalar type"
 
 
 and typeMatch (t1: typ) (t2: typ) =
@@ -312,8 +312,8 @@ and typeMatch (t1: typ) (t2: typ) =
          flexible array members *)
       | TArray (t, None, _), TArray (t', _, _)
       | TArray (t, _, _), TArray (t', None, _) -> typeMatch t t'
-      | _, _ -> ignore (warn "Type mismatch:@!    %a@!and %a@!"
-                           d_type t1 d_type t2)
+      | _, _ -> warn "Type mismatch:@!    %a@!and %a@!"
+                           d_type t1 d_type t2
   end else begin
     (* Many casts are missing.  For now, just skip this check. *)
   end
@@ -324,10 +324,10 @@ and checkCompInfo (isadef: defuse) comp =
     let oldci, olddef = H.find compUsed comp.ckey in
     (* Check that it is the same *)
     if oldci != comp then
-      ignore (warnContext "compinfo for %s not shared" fullname);
+      warnContext "compinfo for %s not shared" fullname;
     (match !olddef, isadef with
     | Defined, Defined ->
-        ignore (warnContext "Multiple definition of %s" fullname)
+        warnContext "Multiple definition of %s" fullname
     | _, Defined -> olddef := Defined
     | Defined, _ -> ()
     | _, Forward -> olddef := Forward
@@ -338,7 +338,7 @@ and checkCompInfo (isadef: defuse) comp =
       E.s (bug "Compinfo with empty name");
     (* Check that the name is unique *)
     if H.mem compNames fullname then
-      ignore (warn "Duplicate name %s" fullname);
+      warn "Duplicate name %s" fullname;
     (* Add it to the map before we go on *)
     H.add compUsed comp.ckey (comp, ref isadef);
     H.add compNames fullname ();
@@ -352,15 +352,15 @@ and checkCompInfo (isadef: defuse) comp =
             (f.fcomp == comp &&  (* Each field must share the self cell of
                the host *)
              f.fname <> "") then
-          ignore (warn "Self pointer not set in field %s of %s"
-                    f.fname fullname);
+          warn "Self pointer not set in field %s of %s"
+                    f.fname fullname;
         checkType f.ftype fctx;
         (* Check the bitfields *)
         (match unrollType f.ftype, f.fbitfield with
         | TInt (ik, a), Some w ->
             checkAttributes a;
             if w < 0 || w > bitsSizeOf (TInt(ik, a)) then
-              ignore (warn "Wrong width (%d) in bitfield" w)
+              warn "Wrong width (%d) in bitfield" w
         | _, Some w ->
             E.error "Bitfield on a non integer type"
         | _ -> ());
@@ -378,10 +378,10 @@ and checkEnumInfo (isadef: defuse) enum =
     let oldei, olddef = H.find enumUsed enum.ename in
     (* Check that it is the same *)
     if oldei != enum then
-      ignore (warnContext "enuminfo for %s not shared" enum.ename);
+      warnContext "enuminfo for %s not shared" enum.ename;
     (match !olddef, isadef with
       Defined, Defined ->
-        ignore (warnContext "Multiple definition of enum %s" enum.ename)
+        warnContext "Multiple definition of enum %s" enum.ename
     | _, Defined -> olddef := Defined
     | Defined, _ -> ()
     | _, Forward -> olddef := Forward
@@ -398,18 +398,18 @@ and checkTypeInfo (isadef: defuse) ti =
     let oldti, olddef = H.find typUsed ti.tname in
     (* Check that it is the same *)
     if oldti != ti then
-      ignore (warnContext "typeinfo for %s not shared" ti.tname);
+      warnContext "typeinfo for %s not shared" ti.tname;
     (match !olddef, isadef with
       Defined, Defined ->
-        ignore (warnContext "Multiple definition of type %s" ti.tname)
+        warnContext "Multiple definition of type %s" ti.tname
     | Defined, Used -> ()
     | Used, Defined ->
-        ignore (warnContext "Use of type %s before its definition" ti.tname)
+        warnContext "Use of type %s before its definition" ti.tname
     | _, _ ->
-        ignore (warnContext "Bug in checkTypeInfo for %s" ti.tname))
+        warnContext "Bug in checkTypeInfo for %s" ti.tname)
   with Not_found -> begin (* This is the first time we see it *)
     if ti.tname = "" then
-      ignore (warnContext "typeinfo with empty name");
+      warnContext "typeinfo with empty name";
     checkType ti.ttype CTDecl;
     (* Add it to the map before we go on *)
     H.add typUsed ti.tname (ti, ref isadef);
@@ -426,7 +426,7 @@ and checkLval (isconst: bool) (forAddrof: bool) (lv: lval) : typ =
 
   | Mem addr, off -> begin
       if isconst && not forAddrof then
-        ignore (warn "Memory operation in constant");
+        warn "Memory operation in constant";
       let ta = checkExp false addr in
       match unrollType ta with
         TPtr (t, _) -> checkOffset t off
@@ -451,8 +451,8 @@ and checkOffset basetyp : offset -> typ = function
       checkCompInfo Used fi.fcomp;
       (* Check that this exact field is part of the host *)
       if not (List.exists (fun f -> f == fi) fi.fcomp.cfields) then
-        ignore (warn "Field %s not part of %s"
-                  fi.fname (compFullName fi.fcomp));
+        warn "Field %s not part of %s"
+                  fi.fname (compFullName fi.fcomp);
       checkOffset fi.ftype o
 
 and checkExpType (isconst: bool) (e: exp) (t: typ) =
@@ -472,7 +472,7 @@ and checkExp (isconst: bool) (e: exp) : typ =
       | Const(_) -> typeOf e
       | Lval(lv) ->
           if isconst then
-            ignore (warn "Lval in constant");
+            warn "Lval in constant";
           checkLval isconst false lv
 
       | SizeOf(t) -> begin
@@ -480,7 +480,7 @@ and checkExp (isconst: bool) (e: exp) : typ =
           checkType t CTSizeof;
           (match unrollType t with
             (TFun _ ) ->
-              ignore (warn "Invalid operand for sizeof")
+              warn "Invalid operand for sizeof"
           | _ ->());
           typeOf e
       end
@@ -587,7 +587,7 @@ and checkExp (isconst: bool) (e: exp) : typ =
                   !gref.labels with
               Some (Label (lab, _, _)) -> lab
             | _ ->
-                ignore (warn "Address of label to block without a label");
+                warn "Address of label to block without a label";
                 "<missing label>"
           in
           (* Remember it as a target *)
@@ -626,7 +626,7 @@ and checkInit  (i: init) : typ =
       | ArrayInit (bt, len, initl) -> begin
           checkType bt CTSizeof;
           if List.length initl > len then
-            ignore (warn "Too many initializers in array");
+            warn "Too many initializers in array";
           List.iter (fun i -> checkInitType i bt) initl;
           TArray(bt, Some (integer len), [])
       end
@@ -642,22 +642,22 @@ and checkInit  (i: init) : typ =
                 match getInteger (constFold true e) with
                   Some len -> Z.to_int64 len (* Z on purpose, we don't want to ignore overflows here *)
                 | None ->
-                    ignore (warn "Array length is not a constant");
+                    warn "Array length is not a constant";
                     0L)
               in
               let rec loopIndex i = function
                   [] ->
                     if i > len then
-                      ignore (warn "Wrong number of initializers in array")
+                      warn "Wrong number of initializers in array"
 
                 | (Index(Const(CInt(i', _, _)), NoOffset), ei) :: rest ->
                     if Int64.compare (Z.to_int64 i') i <> 0 then
-                      ignore (warn "Initializer for index %s when %s was expected"
-                                (Printf.sprintf "%Ld" (Z.to_int64 i')) (Printf.sprintf "%Ld" i));
+                      warn "Initializer for index %s when %s was expected"
+                                (Printf.sprintf "%Ld" (Z.to_int64 i')) (Printf.sprintf "%Ld" i);
                     checkInitType ei bt;
                     loopIndex (Int64.succ i) rest
                 | _ :: rest ->
-                    ignore (warn "Malformed initializer for array element")
+                    warn "Malformed initializer for array element"
               in
               loopIndex Int64.zero initl
           | TComp (comp, _) ->
@@ -669,15 +669,15 @@ and checkInit  (i: init) : typ =
                     [], [] -> ()   (* We are done *)
                   | f :: restf, (Field(f', NoOffset), i) :: resti ->
                       if f.fname <> f'.fname then
-                        ignore (warn "Expected initializer for field %s and found one for %s" f.fname f'.fname);
+                        warn "Expected initializer for field %s and found one for %s" f.fname f'.fname;
                       checkInitType i f.ftype;
                       loopFields restf resti
                   | [], _ :: _ ->
-                      ignore (warn "Too many initializers for struct")
+                      warn "Too many initializers for struct"
                   | _ :: _, [] ->
-                      ignore (warn "Too few initializers for struct")
+                      warn "Too few initializers for struct"
                   | _, _ ->
-                      ignore (warn "Malformed initializer for struct")
+                      warn "Malformed initializer for struct"
                 in
                 loopFields
                   (List.filter (fun f -> f.fname <> missingFieldName)
@@ -687,16 +687,16 @@ and checkInit  (i: init) : typ =
               else (* UNION *)
                 if comp.cfields == [] then begin
                   if initl != [] then
-                    ignore (warn "Initializer for empty union not empty");
+                    warn "Initializer for empty union not empty";
                 end else begin
                   match initl with
                     [(Field(f, NoOffset), ei)] ->
                       if f.fcomp != comp then
-                        ignore (bug "Wrong designator for union initializer");
+                        bug "Wrong designator for union initializer";
                       checkInitType ei f.ftype
 
                   | _ ->
-                      ignore (warn "Malformed initializer for union")
+                      warn "Malformed initializer for union"
                 end
           | _ ->
               E.s (warn "Type of Compound is not array or struct or union"));
@@ -721,7 +721,7 @@ and checkStmt (s: stmt) =
       let checkLabel = function
           Label (ln, l, _) ->
             if H.mem labels ln then
-              ignore (warn "Multiply defined label %s" ln);
+              warn "Multiply defined label %s" ln;
             H.add labels ln ()
         | Case (e, _, _) ->
            let t = checkExp true e in
@@ -739,7 +739,7 @@ and checkStmt (s: stmt) =
       List.iter checkLabel s.labels;
       (* See if we have seen this statement before *)
       if List.memq s !statements then
-        ignore (warn "Statement is shared");
+        warn "Statement is shared";
       (* Remember that we have seen this one *)
       statements := s :: !statements;
       match s.skind with
@@ -752,7 +752,7 @@ and checkStmt (s: stmt) =
                   !gref.labels with
               Some (Label (lab, _, _)) -> lab
             | _ ->
-                ignore (warn "Goto to block without a label");
+                warn "Goto to block without a label";
                 "<missing label>"
           in
           (* Remember it as a target *)
@@ -766,8 +766,8 @@ and checkStmt (s: stmt) =
           currentExpLoc := el;
           match re, !currentReturnType with
             None, TVoid _  -> ()
-          | _, TVoid _ -> ignore (warn "Invalid return value")
-          | None, _ -> ignore (warn "Invalid return value")
+          | _, TVoid _ -> warn "Invalid return value"
+          | None, _ -> warn "Invalid return value"
           | Some re', rt' -> checkExpType false re' rt'
         end
       | Loop (b, l, el, _, _) -> checkBlock b
@@ -794,15 +794,15 @@ and checkStmt (s: stmt) =
           List.iter
             (fun c ->
                (if List.memq c !casesVisited then
-                  ignore (warnContext
-                            "Duplicate stmt in \"cases\" list of Switch.")
+                  warnContext
+                            "Duplicate stmt in \"cases\" list of Switch."
                 else
                   casesVisited := c::!casesVisited);
               (* Make sure it is in there *)
               let rec findCase = function
                 | l when l == prevStatements -> (* Not found *)
-                    ignore (warnContext
-                              "Cannot find target of switch statement")
+                    warnContext
+                              "Cannot find target of switch statement"
                 | [] -> E.s (E.bug "Check: findCase")
                 | c' :: rest when c == c' -> () (* Found *)
                 | _ :: rest -> findCase rest
@@ -818,7 +818,7 @@ and checkStmt (s: stmt) =
                   !gref.labels with
                 Some (Label (lab, _, _)) -> lab
               | _ ->
-                  ignore (warn "Assembly goto to block without a label");
+                  warn "Assembly goto to block without a label";
                   "<missing label>"
             in
             (* Remember it as a target *)
@@ -841,9 +841,9 @@ and checkInstr (i: instr) =
       let t = checkLval false false dest in
       (* Not all types can be assigned to *)
       (match unrollType t with
-        TFun _ -> ignore (warn "Assignment to a function type")
-      | TArray _ -> ignore (warn "Assignment to an array type")
-      | TVoid _ -> ignore (warn "Assignment to a void type")
+        TFun _ -> warn "Assignment to a function type"
+      | TArray _ -> warn "Assignment to an array type"
+      | TVoid _ -> warn "Assignment to a void type"
       | _ -> ());
       checkExpType false e t
 
@@ -860,26 +860,26 @@ and checkInstr (i: instr) =
         None, TVoid _ -> ()
       (* Avoid spurious warnings for atomic builtins *)
       | Some _, TVoid [Attr ("overloaded", [])] -> ()
-      | Some _, TVoid _ -> ignore (warn "void value is assigned")
+      | Some _, TVoid _ -> warn "void value is assigned"
       | None, _ -> () (* "Call of function is not assigned" *)
       | Some destlv, rt' ->
           let desttyp = checkLval false false destlv in
           if typeSig desttyp <> typeSig rt then begin
             if not !Cabs2cil.doCollapseCallCast then
-              ignore (warn
-                        "Destination of Call does not match the return type.");
+              warn
+                        "Destination of Call does not match the return type.";
             (* Not all types can be assigned to *)
             (match unrollType desttyp with
-              TFun _ -> ignore (warn "Assignment to a function type")
-            | TArray _ -> ignore (warn "Assignment to an array type")
-            | TVoid _ -> ignore (warn "Assignment to a void type")
+              TFun _ -> warn "Assignment to a function type"
+            | TArray _ -> warn "Assignment to an array type"
+            | TVoid _ -> warn "Assignment to a void type"
             | _ -> ());
             (* Not all types can be cast *)
             (match unrollType rt' with
-              TArray _ -> ignore (warn "Cast of an array type")
-            | TFun _ -> ignore (warn "Cast of a function type")
-            | TComp _ -> ignore (warn "Cast of a composite type")
-            | TVoid _ -> ignore (warn "Cast of a void type")
+              TArray _ -> warn "Cast of an array type"
+            | TFun _ -> warn "Cast of a function type"
+            | TComp _ -> warn "Cast of a composite type"
+            | TVoid _ -> warn "Cast of a void type"
 
             | _ -> ())
           end);
@@ -890,7 +890,7 @@ and checkInstr (i: instr) =
         | (fn,ft,_) :: formals, a :: args ->
             checkExpType false a ft;
             loopArgs formals args
-        | _, _ -> ignore (warn "Not enough arguments")
+        | _, _ -> warn "Not enough arguments"
       in
       if formals <> None then
         loopArgs (argsToList formals) args
@@ -972,7 +972,7 @@ let rec checkGlobal = function
       let vi = fd.svar in
       let fname = vi.vname in
       if H.mem fundecForVarIds vi.vid then
-        ignore (warn "There already is a different fundec for vid %d (%s)" vi.vid vi.vname);
+        warn "There already is a different fundec for vid %d (%s)" vi.vid vi.vname;
 
       E.withContext (fun _ -> dprintf "GFun(%s)" fname)
         (fun _ ->
@@ -984,16 +984,16 @@ let rec checkGlobal = function
               [], [] -> ()
             | (fn, ft, fa) :: targs, fo :: formals ->
                 if fn <> fo.vname then
-                  ignore (warnContext
+                  warnContext
                             "Formal %s not shared (expecting name %s) in %s"
-                            fo.vname fn fname);
+                            fo.vname fn fname;
                 E.withContext (fun () -> text "formal "++ text fo.vname)
                   (fun () -> typeMatch ft fo.vtype)
                   ();
                 if fa != fo.vattr then
-                  ignore (warnContext
+                  warnContext
                             "Formal %s not shared (different attrs) in %s"
-                            fo.vname fname);
+                            fo.vname fname;
                 loopArgs targs formals
 
             | _ ->
@@ -1015,12 +1015,12 @@ let rec checkGlobal = function
             (* Do the locals *)
             let doLocal tctx v =
               if v.vglob then
-                ignore (warnContext
-                          "Local %s has the vglob flag set" v.vname);
+                warnContext
+                          "Local %s has the vglob flag set" v.vname;
               if v.vstorage <> NoStorage && v.vstorage <> Register && v.vstorage <> Static then
-                ignore (warnContext
+                warnContext
                           "Local %s has storage %a\n" v.vname
-                          d_storage v.vstorage);
+                          d_storage v.vstorage;
               checkType v.vtype tctx;
               checkAttributes v.vattr;
               defineVariable v
@@ -1034,8 +1034,8 @@ let rec checkGlobal = function
             (* Now verify that we have scanned all targets *)
             List.iter
               (fun (lab, t) -> if not (List.memq t !statements) then
-                ignore (warnContext
-                          "Target of \"goto %s\" statement does not appear in function body" lab))
+                warnContext
+                          "Target of \"goto %s\" statement does not appear in function body" lab)
               !gotoTargets;
             statements := [];
             gotoTargets := [];

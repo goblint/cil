@@ -617,7 +617,7 @@ let rec stripConstLocalType (t: typ) : typ =
       (* We must go and drop the consts from the typeinfo as well ! *)
       let t' = stripConstLocalType ti.ttype in
       if t != t' then begin
-        (* ignore (warn "Stripping \"const\" from typedef %s" ti.tname); *)
+        (* warn "Stripping \"const\" from typedef %s" ti.tname; *)
         ti.ttype <- t'
       end;
       let a' = dc a in if a != a' then TNamed(ti, a') else t
@@ -637,8 +637,8 @@ let rec stripConstLocalType (t: typ) : typ =
         (fun f ->
           let t' = stripConstLocalType f.ftype in
           if t' != f.ftype then begin
-            ignore (warnOpt "Stripping \"const\" from field %s of %s"
-                      f.fname (compFullName ci));
+            warnOpt "Stripping \"const\" from field %s of %s"
+                      f.fname (compFullName ci);
             f.ftype <- t'
           end)
         ci.cfields;
@@ -1181,8 +1181,8 @@ module BlockChunk =
         begin match (constFold e), (constFold e'') with
               | Const(CInt(i1, _, _)), Const(CInt(i2, _, _))
               when i1 <> i2 ->
-                ignore (warnOpt
-              "Case label %a exceeds range for switch expression" d_exp e);
+                warnOpt
+              "Case label %a exceeds range for switch expression" d_exp e;
         | _ -> ()
         end;
         e''
@@ -1563,11 +1563,11 @@ let rec castTo ~kind
         result
 
     | (TInt _ | TPtr _), TBuiltin_va_list _ ->
-        ignore (warnOpt "Casting %a to __builtin_va_list" d_type ot);
+        warnOpt "Casting %a to __builtin_va_list" d_type ot;
         result
 
     | TPtr _, TEnum _ ->
-        ignore (warnOpt "Casting a pointer into an enumeration type");
+        warnOpt "Casting a pointer into an enumeration type";
         result
 
           (* The expression is evaluated for its side-effects *)
@@ -1709,8 +1709,8 @@ let cabsTypeAddAttributes a0 t =
 			  let nk = intKindForSize size (not (isSigned ik')) in
 			  (nk, a0')
 			with Not_found ->
-                            (ignore (error "GCC width mode %s applied to unexpected type, or unexpected mode"
-                                       mode));
+                            (error "GCC width mode %s applied to unexpected type, or unexpected mode"
+                                       mode);
                             (ik', a0one :: a0')
 		      end
                     | _ -> (ik', a0one :: a0'))
@@ -1879,11 +1879,11 @@ let rec combineTypes (what: combineWhat) (oldt: typ) (t: typ) : typ =
            if checkEqualSize false then
               oldsz
            else if checkEqualSize true then begin
-              ignore (warn "Array type comparison succeeds only based on machine-dependent constant evaluation: %a and %a"
-                       d_exp oldsz' d_exp sz');
+              warn "Array type comparison succeeds only based on machine-dependent constant evaluation: %a and %a"
+                       d_exp oldsz' d_exp sz';
               oldsz
            end else if what = CombineFunarg then begin
-              ignore (warn "Array type comparison succeeds based on being lenient for funargs, proceed with caution: %a %a" d_exp oldsz' d_exp sz');
+              warn "Array type comparison succeeds based on being lenient for funargs, proceed with caution: %a %a" d_exp oldsz' d_exp sz';
               oldsz
            end
            else
@@ -2024,9 +2024,9 @@ let makeGlobalVarinfo (isadef: bool) (vi: varinfo) : varinfo * bool =
 
       | _ ->
 	  if vi.vstorage != oldvi.vstorage then
-            ignore (warn
+            warn
 		      "Inconsistent storage specification for %s. Previous declaration: %a"
-		      vi.vname d_loc oldloc);
+		      vi.vname d_loc oldloc;
           vi.vstorage
     in
     oldvi.vinline <- oldvi.vinline || vi.vinline;
@@ -2102,8 +2102,8 @@ let conditionalConversion (t2: typ) (t3: typ) (e2: exp option) (e3:exp) : typ =
           let q = cabsAddAttributes q2 q3 in
           TPtr (cabsTypeAddAttributes q b, [])
         with Failure msg -> begin
-          ignore (warn "A.QUESTION: %a does not match %a (%s)"
-                    d_type (unrollType t2) d_type (unrollType t3) msg);
+          warn "A.QUESTION: %a does not match %a (%s)"
+                    d_type (unrollType t2) d_type (unrollType t3) msg;
           t2 (* Just pick one *)
         end
     end
@@ -2906,7 +2906,7 @@ and makeVarInfoCabs
     doType AttrName
       bt (A.PARENTYPE(attrs, ndt, a)) in
   if inline && not (isFunctionType vtype) then
-    ignore (error "inline for a non-function: %s" n);
+    error "inline for a non-function: %s" n;
   let t =
     if not isglobal && not isformal && not (sto = Static) then begin
       (* Sometimes we call this on the formal argument of a function with no
@@ -3133,11 +3133,11 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
                        (cabsTypeAddAttributes a1f tf), ap)
           | _ ->
               if a1f <> [] && not a1fadded then
-                ignore (warn "Invalid position for (prefix) function type attributes:%a"
-                       d_attrlist a1f);
+                warn "Invalid position for (prefix) function type attributes:%a"
+                       d_attrlist a1f;
               if a2f <> [] then
-                ignore (warn "Invalid position for (post) function type attributes:%a"
-                       d_attrlist a2f);
+                warn "Invalid position for (post) function type attributes:%a"
+                       d_attrlist a2f;
               restyp
         in
 (*
@@ -3261,7 +3261,7 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
                   let la : attrparam = expToAttrParam l in
                   addAttribute (Attr("arraylen", [ la ])) a
                 with NotAnAttrParam _ -> begin
-                    ignore (warn "Cannot represent the length of array as an attribute");
+                    warn "Cannot represent the length of array as an attribute";
 
                       a (* Leave unchanged *)
                 end
@@ -3440,7 +3440,7 @@ and makeCompType (isstruct: bool)
       for A *)
     let fieldsSig fs = Util.list_map (fun f -> typeSig f.ftype) fs in
     if not (Util.equals (fieldsSig comp.cfields) (fieldsSig flds)) then
-      ignore (error "%s seems to be multiply defined" (compFullName comp))
+      error "%s seems to be multiply defined" (compFullName comp)
   end else
     comp.cfields <- flds;
 
@@ -3660,7 +3660,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
     end
     | A.UNARY (A.MEMOF, e) ->
         if asconst then
-          ignore (warn "MEMOF in constant");
+          warn "MEMOF in constant";
         let (se, e', t) = doExp false e (AExp None) in
         let tresult =
           match unrollType t with
@@ -3697,7 +3697,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
        (* e->str = * (e + off(str)) *)
     | A.MEMBEROFPTR (e, str) ->
         if asconst then
-          ignore (warn "MEMBEROFPTR in constant");
+          warn "MEMBEROFPTR in constant";
         let (se, e', t') = doExp false e (AExp None) in
         let pointedt =
           match unrollType t' with
@@ -3907,7 +3907,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         (* !!!! The book says that the expression is not evaluated, so we
              drop the potential side-effects
         if isNotEmpty se then
-          ignore (warn "Warning: Dropping side-effect in EXPR_SIZEOF");
+          warn "Warning: Dropping side-effect in EXPR_SIZEOF";
 *)
         let size =
           match e' with                 (* If we are taking the sizeof an
@@ -3973,7 +3973,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         (* !!!! The book says that the expression is not evaluated, so we
              drop the potential side-effects
         if isNotEmpty se then
-          ignore (warn "Warning: Dropping side-effect in EXPR_ALIGNOF");
+          warn "Warning: Dropping side-effect in EXPR_ALIGNOF";
 *)
         let e'' =
           match e' with                 (* If we are taking the alignof an
@@ -4171,7 +4171,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.CAST _ (* A GCC extension *)) -> begin
              let uop' = if uop = A.PREINCR then PlusA else MinusA in
              if asconst then
-               ignore (warn "PREINCR or PREDECR in constant");
+               warn "PREINCR or PREDECR in constant";
              let (se, e', t) = doExp false e (AExp None) in
              let lv =
                match e' with
@@ -4206,7 +4206,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
            A.CAST _ (* A GCC extension *) ) -> begin
              if asconst then
-               ignore (warn "POSTINCR or POSTDECR in constant");
+               warn "POSTINCR or POSTDECR in constant";
              (* If we do not drop the result then we must save the value *)
              let uop' = if uop = A.POSINCR then PlusA else MinusA in
              let (se, e', t) = doExp false e (AExp None) in
@@ -4259,7 +4259,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         | A.PAREN e1 -> doExp asconst (A.BINARY(A.ASSIGN,e1,e2)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ ) -> begin
-             if asconst then ignore (warn "ASSIGN in constant");
+             if asconst then warn "ASSIGN in constant";
              let (se1, e1', lvt) = doExp false e1 (AExp None) in
              let lv =
                match e1' with
@@ -4320,7 +4320,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
            A.CAST _ (* GCC extension *) ) -> begin
              if asconst then
-               ignore (warn "op_ASSIGN in constant");
+               warn "op_ASSIGN in constant";
              let bop' = match bop with
                A.ADD_ASSIGN -> PlusA
              | A.SUB_ASSIGN -> MinusA
@@ -4405,7 +4405,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
       end
 
     | A.CALL(f, args) ->
-        if asconst then ignore (warnOpt "CALL in constant");
+        if asconst then warnOpt "CALL in constant";
         let (sf, f', ft') =
           match f with                  (* Treat the VARIABLE case separate
                                            because we might be calling a
@@ -4419,7 +4419,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                                                    finishExp. Simulate what =
                                                    AExp None  *)
               with Not_found -> begin
-                ignore (warnOpt "Calling function %s without prototype." n);
+                warnOpt "Calling function %s without prototype." n;
                 let ftype = TFun(intType, None, false,
                                  [Attr("missingproto",[])]) in
                 (* Add a prototype to the environment *)
@@ -4502,7 +4502,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           function
             | ([], []) -> ([], [])
             | args, [] ->
-              if not isSpecialBuiltin then ignore (warnOpt "Too few arguments in call to %a." d_exp f');
+              if not isSpecialBuiltin then warnOpt "Too few arguments in call to %a." d_exp f';
               ([], [])
             | ((_, at, _) :: atypes, a :: args) ->
               let (ss, args') = loopArgs (atypes, args) in
@@ -4515,7 +4515,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (sa :: ss, a'' :: args')
             | ([], args) -> (* No more types *)
               (* Do not give a warning for functions without a prototype*)
-              if not isvar && argTypes != None && not isSpecialBuiltin then ignore (warnOpt "Too many arguments in call to %a" d_exp f');
+              if not isvar && argTypes != None && not isSpecialBuiltin then warnOpt "Too many arguments in call to %a" d_exp f';
               let rec loop = function
                 | [] -> ([], [])
                 | a :: args ->
@@ -4586,7 +4586,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         (* the first pointer to a function determines how many arguments all functions take *)
                         let numArgs = List.length (argsToList args) in
                         if numArgs = 0 then
-                          ignore (warn "Invalid call to %s" fv.vname)
+                          warn "Invalid call to %s" fv.vname
                         else
                           let rec lastn n list acc =
                             if n = 0 then
@@ -4627,9 +4627,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                               resType' := typeOfRealAndImagComponents r
                             else
                               resType' := r
-                      | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                      | _ -> warn "Invalid call to %s" fv.vname
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                  | _ -> warn "Invalid call to %s" fv.vname
                 else
                   begin
                     match !pargs  with
@@ -4637,9 +4637,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       begin
                         match typeOf ptr with
                         | TPtr (vtype, _) -> resType' := vtype
-                        | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                        | _ -> warn "Invalid call to %s" fv.vname
                       end
-                    | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                    | _ -> warn "Invalid call to %s" fv.vname
                   end
               (* Builtins for va_arg functions *)
               else if fv.vname = "__builtin_va_arg" then
@@ -4656,7 +4656,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pwhat := (ASet (destlv, destlvtyp));
                       pis__builtin_va_arg := true;
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname);
+                  | _ -> warn "Invalid call to %s" fv.vname;
                 end
               else if fv.vname = "__builtin_stdarg_start" || fv.vname = "__builtin_va_start" then
                 begin
@@ -4668,13 +4668,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         | Lval (Var lastv, NoOffset) -> lastv.vname = getNameLastFormal ()
                         | _ -> false
                       in
-                      if not isOk then ignore (warn "The second argument in call to %s should be the last formal argument" fv.vname);
+                      if not isOk then warn "The second argument in call to %s should be the last formal argument" fv.vname;
                       (* Check that "lastv" is indeed the last variable in the
                         prototype and then drop it *)
                       pargs := [ marker ]
                     end
                   | _ ->
-                    ignore (warn "Invalid call to %s" fv.vname);
+                    warn "Invalid call to %s" fv.vname;
 
                     (* We have to turn uses of __builtin_varargs_start into uses
                       of __builtin_stdarg_start (because we have dropped the
@@ -4698,10 +4698,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         | Lval (Var lastv, NoOffset) -> lastv.vname = getNameLastFormal ()
                         | _ -> false
                       in
-                      if not isOk then ignore (warn "The argument in call to %s should be the last formal argument" fv.vname);
+                      if not isOk then warn "The argument in call to %s should be the last formal argument" fv.vname;
                       pargs := [ ]
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname);
+                  | _ -> warn "Invalid call to %s" fv.vname;
                 end
               else if fv.vname = "__builtin_va_arg_pack" then
                 begin
@@ -4711,7 +4711,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pres := SizeOfE !pf;
                       prestype := !typeOfSizeOf
                     end
-                  | _ -> ignore (warn "Invalid call to builtin_va_arg_pack"));
+                  | _ -> warn "Invalid call to builtin_va_arg_pack");
                end
               (* More weird builtins *)
               else if fv.vname = "__builtin_object_size" then
@@ -4730,10 +4730,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                               pres := kinteger !kindOfSizeOf 0;
                               prestype := !typeOfSizeOf
                       | _ ->
-                              ignore (warn "Invalid call to builtin_object_size")
+                              warn "Invalid call to builtin_object_size"
                     end
                   | _ ->
-                      ignore (warn "Invalid call to builtin_object_size"));
+                      warn "Invalid call to builtin_object_size");
                   (* Drop the side-effects *)
                   prechunk := (fun _ -> empty);
                 end
@@ -4755,7 +4755,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         prestype := intType
                     end
                   | _ ->
-                      ignore (warn "Invalid call to builtin_constant_p");
+                      warn "Invalid call to builtin_constant_p";
                 end
               else if fv.vname = "__builtin_choose_expr" then
                 begin
@@ -4779,9 +4779,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                             pres := e1;
                             prestype := typeOf e1
                         end
-                      | _ -> ignore (warn "builtin_choose_expr expects a constant first argument")
+                      | _ -> warn "builtin_choose_expr expects a constant first argument"
                     end
-                  | _ -> ignore (warn "Invalid call to builtin_choose_expr"));
+                  | _ -> warn "Invalid call to builtin_choose_expr");
                 end
               else if fv.vname = "__builtin_types_compatible_p" then
                 begin
@@ -4801,7 +4801,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         else
                           pres := integer 0;
                           prestype := intType
-                  | _ -> ignore (warn "Invalid call to builtin_types_compatible_p");
+                  | _ -> warn "Invalid call to builtin_types_compatible_p";
                 end
               else if fv.vname = "__builtin_clzll" && asconst && isEmpty (!prechunk ()) then
                 begin
@@ -4817,7 +4817,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                           prestype := intType
                       | _ -> ()
                     end
-                  | _ -> ignore (warn "Invalid call to __builtin_clzll");
+                  | _ -> warn "Invalid call to __builtin_clzll";
                 end
               else if fv.vname = "__builtin_bswap16" && asconst && isEmpty (!prechunk ()) then (* to support pure switch cases in Linux kernel *)
                 begin
@@ -4836,7 +4836,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pres := makeCastT ~kind:Internal ~e ~oldt:ipt ~newt:!prestype (* force promoted int back to uint16 *)
                     end
                   | _ ->
-                    ignore (warn "Invalid call to builtin_bswap16");
+                    warn "Invalid call to builtin_bswap16";
                 end
             end
           | _ -> ()
@@ -4889,7 +4889,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
     | A.COMMA el ->
         if asconst then
-          ignore (warn "COMMA in constant");
+          warn "COMMA in constant";
         let rec loop sofar = function
             [e] ->
               let (se, e', t') = doExp false e what in (* Pass on the action *)
@@ -4907,7 +4907,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
     | A.QUESTION (e1,e2,e3) when what = ADrop ->
         if asconst then
-          ignore (warn "QUESTION with ADrop in constant");
+          warn "QUESTION with ADrop in constant";
         let (se3,_,_) = doExp false e3 ADrop in
         let se2 =
           match e2 with
@@ -5223,19 +5223,19 @@ and doBinOp (bop: binop) (e1: exp) (t1: typ) (e2: exp) (t2: typ) : typ * exp =
       pointerComparison (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t2) t2 e2 t2
 
   | (Eq|Ne) when isVariadicListType t1 && isZero e2 ->
-      ignore (warnOpt "Comparison of va_list and zero");
+      warnOpt "Comparison of va_list and zero";
       pointerComparison e1 t1 (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t1) t1
   | (Eq|Ne) when isVariadicListType t2 && isZero e1 ->
-      ignore (warnOpt "Comparison of zero and va_list");
+      warnOpt "Comparison of zero and va_list";
       pointerComparison (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t2) t2 e2 t2
 
   | (Eq|Ne|Le|Lt|Ge|Gt) when isPointerType t1 && isArithmeticType t2 ->
-      ignore (warnOpt "Comparison of pointer and non-pointer");
+      warnOpt "Comparison of pointer and non-pointer";
       (* Cast both values to upointType *)
       doBinOp bop (makeCastT ~kind:PointerConversion ~e:e1 ~oldt:t1 ~newt:!upointType) !upointType
                   (makeCastT ~kind:PointerConversion ~e:e2 ~oldt:t2 ~newt:!upointType) !upointType
   | (Eq|Ne|Le|Lt|Ge|Gt) when isArithmeticType t1 && isPointerType t2 ->
-      ignore (warnOpt "Comparison of pointer and non-pointer");
+      warnOpt "Comparison of pointer and non-pointer";
       (* Cast both values to upointType *)
       doBinOp bop (makeCastT ~kind:PointerConversion ~e:e1 ~oldt:t1 ~newt:!upointType) !upointType
                   (makeCastT ~kind:PointerConversion ~e:e2 ~oldt:t2 ~newt:!upointType) !upointType
@@ -5394,7 +5394,7 @@ and doInitializer
     doInit (vi.vglob || vi.vstorage = Static) topSetupInit so empty [ (A.NEXT_INIT, inite) ]
   in
   if restl <> [] then
-    ignore (warn "Ignoring some initializers");
+    warn "Ignoring some initializers";
   (* sm: we used to do array-size fixups here, but they only worked
      for toplevel array types; now, collectInitializer does the job,
      including for nested array types *)
@@ -5510,7 +5510,7 @@ and doInit
       normalSubobj so';
       let acc', initl' = doInit isconst setone so' acc charinits in
       if initl' <> [] then
-        ignore (warn "Too many initializers for character array %t" whoami);
+        warn "Too many initializers for character array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5580,7 +5580,7 @@ and doInit
         (* sm: see above regarding ISO 6.7.8 para 14, which is not implemented
            for wchar_t because, as far as I can tell, we don't even put in
            the automatic NUL (!) *)
-        ignore (warn "Too many initializers for wchar_t array %t" whoami);
+        warn "Too many initializers for wchar_t array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5643,7 +5643,7 @@ and doInit
       normalSubobj so';
       let acc', initl' = doInit isconst setone so' acc initl in
       if initl' <> [] then
-        ignore (warn "Too many initializers for array %t" whoami);
+        warn "Too many initializers for array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5699,7 +5699,7 @@ and doInit
       normalSubobj so';
       let acc', initl'' = doInit isconst setone so' acc initl' in
       if initl'' <> [] then
-        ignore (warn "Too many initializers for structure");
+        warn "Too many initializers for structure";
       (* Advance past the structure *)
       advanceSubobj so;
       (* Continue *)
@@ -6177,9 +6177,9 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
               (*  E.log "%s is not aliased\n" name *)
            | [Attr("alias", [AStr othername])] ->
                if not (isFunctionType vtype) then begin
-                 ignore (warn
+                 warn
                    "%a: CIL only supports attribute((alias)) for functions.\n"
-                   d_loc !currentLoc);
+                   d_loc !currentLoc;
                  ignore (createGlobal spec_res name)
                end else
                  doAliasFun vtype n othername (s, (n,ndt,a,l)) loc
@@ -6246,7 +6246,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
        if othervi.vname = n then
          (* The previous entry in the env is also an extern inline version
             of n. *)
-         ignore (warn "Duplicate extern inline definition for %s ignored" n)
+         warn "Duplicate extern inline definition for %s ignored" n
        else begin
          (* Otherwise, the previous entry is an ordinary function that
             happens to be named __extinline.  Renaming n to n__extinline
@@ -6670,10 +6670,10 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                 match unrollType !currentReturnType with
                   TVoid _ -> None
                 | (TInt _ | TEnum _ | TFloat _ | TPtr _) as rt ->
-                    ignore (warnOpt "Body of function %s falls-through. Adding a return statement"  !currentFunctionFDEC.svar.vname);
+                    warnOpt "Body of function %s falls-through. Adding a return statement"  !currentFunctionFDEC.svar.vname;
                     Some (makeCastT ~kind:Implicit ~e:zero ~oldt:intType ~newt:rt) (* C11 6.8.6.4.3 *)
                 | _ ->
-                    ignore (warn "Body of function %s falls-through and cannot find an appropriate return value" !currentFunctionFDEC.svar.vname);
+                    warn "Body of function %s falls-through and cannot find an appropriate return value" !currentFunctionFDEC.svar.vname;
                     None
               in
               if
@@ -6706,7 +6706,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
       if isglobal || isstmt then
         currentLoc := convLoc loc;
       if n <> "C" then
-        ignore (warn "Encountered linkage specification \"%s\"" n);
+        warn "Encountered linkage specification \"%s\"" n;
       if not isglobal then
         E.s (error "Encountered linkage specification in local scope");
       (* For now drop the linkage on the floor !!! *)
@@ -6785,7 +6785,7 @@ and doOnlyTypedef (specs: A.spec_elem list) : unit =
     let restyp, nattr = doType AttrType bt (A.PARENTYPE(attrs,
                                                         A.JUSTBASE, [])) in
     if nattr <> [] then
-      ignore (warn "Ignoring identifier attribute");
+      warn "Ignoring identifier attribute";
            (* doSpec will register the type. *)
     match restyp with
       TComp(ci, al) ->
@@ -6793,7 +6793,7 @@ and doOnlyTypedef (specs: A.spec_elem list) : unit =
     | TEnum(ei, al) ->
           ei.eattr <- cabsAddAttributes ei.eattr al;
     | _ ->
-        ignore (warn "Ignoring un-named typedef that does not introduce a struct or enumeration type")
+        warn "Ignoring un-named typedef that does not introduce a struct or enumeration type"
 
   with e -> begin
     E.log "Error on A.ONLYTYPEDEF (%s)\n"
@@ -7024,7 +7024,7 @@ and doStatement (s : A.statement) : chunk =
         currentLoc := loc';
         currentExpLoc := eloc';
         if not (isVoidType !currentReturnType) then
-          ignore (warn "Return statement without a value in function returning %a" d_type !currentReturnType);
+          warn "Return statement without a value in function returning %a" d_type !currentReturnType;
         returnChunk None loc' eloc'
 
     | A.RETURN (e, loc, eloc) ->
@@ -7034,7 +7034,7 @@ and doStatement (s : A.statement) : chunk =
         currentExpLoc := eloc';
         (* Sometimes we return the result of a void function call *)
         if isVoidType !currentReturnType then begin
-          ignore (warnOpt "Return statement with a value in function returning void");
+          warnOpt "Return statement with a value in function returning void";
           let (se, _, _) = doExp false e ADrop in
           se @@ returnChunk None loc' eloc'
         end else begin

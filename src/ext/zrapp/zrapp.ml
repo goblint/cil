@@ -226,7 +226,7 @@ class zraCilPrinterClass : cilPrinter = object (self)
       then H.find lenvHtbl v.vname
       else H.find genvHtbl v.vname
     with Not_found ->
-      if !envWarnings then ignore (warn "variable %s not in pp environment" v.vname);
+      if !envWarnings then warn "variable %s not in pp environment" v.vname;
       v
 
   (* True when v agrees with the entry in the environment for the name of v.
@@ -237,8 +237,8 @@ class zraCilPrinterClass : cilPrinter = object (self)
 
   method private checkViAndWarn (v:varinfo) =
     if not (self#checkVi v) then
-      ignore (warn "mentioned variable %s and its entry in the current environment have different varinfo."
-		v.vname)
+      warn "mentioned variable %s and its entry in the current environment have different varinfo."
+		v.vname
 
 
   (** Get the comment out of a location if there is one *)
@@ -302,9 +302,9 @@ class zraCilPrinterClass : cilPrinter = object (self)
        different varinfo. If so, give a warning.
        If not, add the name to the environment *)
     let _ = if (H.mem lenvHtbl v.vname) && not(self#checkVi v) then
-      ignore( warn "name %s has already been declared locally with different varinfo" v.vname)
+      warn "name %s has already been declared locally with different varinfo" v.vname
     else if (H.mem genvHtbl v.vname) && not(self#checkVi v) then
-      ignore( warn "name %s has already been declared globally with different varinfo" v.vname)
+      warn "name %s has already been declared globally with different varinfo" v.vname
     else if not v.vglob then
       (if !debug then E.log "zrapp: adding %s to local pp environment\n" v.vname;
       H.add lenvHtbl v.vname v)

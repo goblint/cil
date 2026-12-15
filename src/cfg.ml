@@ -158,7 +158,7 @@ and cfgStmt (s: stmt) (next:stmt option) (break:stmt option) (cont:stmt option)
   s.sid <- !start_id;
   nodeList := s :: !nodeList; (* Future traversals can be made in linear time. e.g.  *)
   if s.succs <> [] then begin
-    (*E.s*)ignore (bug "CFG must be cleared before being computed!");
+    (*E.s*)bug "CFG must be cleared before being computed!";
 	raise (Failure "CFG bug")
   end;
   let addSucc (n: stmt) =

@@ -144,7 +144,7 @@ let categorizePragmas file =
   let considerPragma =
 
     let badPragma location pragma =
-      ignore (warnLoc location "Invalid argument to pragma %s" pragma)
+      warnLoc location "Invalid argument to pragma %s" pragma
     in
 
     function

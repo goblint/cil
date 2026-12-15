@@ -2143,8 +2143,8 @@ let mkCilint (ik:ikind) (i:int64) : cilint =
 let kintegerCilintString (k: ikind) (i: cilint) (s:string option): exp =
   let i', truncated = truncateCilint k i in
   if truncated = BitTruncation && !warnTruncate then
-    ignore (warnOpt "Truncating integer %s to %s"
-              (string_of_cilint i) (string_of_cilint i'));
+    warnOpt "Truncating integer %s to %s"
+              (string_of_cilint i) (string_of_cilint i');
   Const (CInt(i', k, s))
 
 let kintegerCilint (k: ikind) (i: cilint) : exp =
@@ -2304,30 +2304,30 @@ let rec alignOf_int t =
       (* no __aligned__ attribute, so get the default alignment *)
       alignOfType ()
   | _ when !ignoreAlignmentAttrs ->
-      ignore (warn "ignoring recursive align attributes on %a"
-                (!pd_type) t);
+      warn "ignoring recursive align attributes on %a"
+                (!pd_type) t;
       alignOfType ()
   | (Attr(_, [a]) as at)::rest -> begin
       if rest <> [] then
-        ignore (warn "ignoring duplicate align attributes on %a"
-                  (!pd_type) t);
+        warn "ignoring duplicate align attributes on %a"
+                  (!pd_type) t;
       match intOfAttrparam a with
         Some n -> n
       | None ->
-          ignore (warn "alignment attribute \"%a\" not understood on %a"
-                    (!pd_attr) at (!pd_type) t);
+          warn "alignment attribute \"%a\" not understood on %a"
+                    (!pd_attr) at (!pd_type) t;
           alignOfType ()
     end
    | Attr(_, [])::rest ->
        (* aligned with no arg means a power of two at least as large as
           any alignment on the system.*)
        if rest <> [] then
-         ignore(warn "ignoring duplicate align attributes on %a"
-                  (!pd_type) t);
+         warn "ignoring duplicate align attributes on %a"
+                  (!pd_type) t;
        !M.theMachine.M.alignof_aligned
   | at::_ ->
-      ignore (warn "alignment attribute \"%a\" not understood on %a"
-                (!pd_attr) at (!pd_type) t);
+      warn "alignment attribute \"%a\" not understood on %a"
+                (!pd_attr) at (!pd_type) t;
       alignOfType ()
 
 (* alignment of a possibly-packed struct field. *)
@@ -3453,7 +3453,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
         match pickLabel !sref.labels with
           Some lbl -> text ("&& " ^ lbl)
         | None ->
-            ignore (error "Cannot find label for target of address of label");
+            error "Cannot find label for target of address of label";
             text "&& __invalid_label"
     end
 
@@ -3865,7 +3865,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
         match pickLabel !sref.labels with
           Some lbl -> self#pLineDirective l ++ text ("goto " ^ lbl ^ ";")
         | None ->
-            ignore (error "Cannot find label for target of goto");
+            error "Cannot find label for target of goto";
             text "goto __invalid_label;"
     end
 
@@ -4021,7 +4021,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
                               match pickLabel !stmt.labels with
                                 Some lbl -> text lbl
                               | None ->
-                                  ignore (error "Cannot find label for target of goto");
+                                  error "Cannot find label for target of goto";
                                   text "__invalid_label"
                               ) () gotos))))
                 ++ unalign)
@@ -5586,7 +5586,7 @@ and childrenAttrparam (vis: cilVisitor) (aa: attrparam) : attrparam =
         let e' = fAttrP e in
         if e' != e then AAlignOfE e' else aa
     | ASizeOfS _ | AAlignOfS _ ->
-        ignore (warn "Visitor inside of a type signature.");
+        warn "Visitor inside of a type signature.";
         aa
     | AUnOp (uo, e1) ->
         let e1' = fAttrP e1 in
@@ -6357,8 +6357,8 @@ let uniqueVarNames (f: file) : unit =
           (try
             let oldid = H.find globalNames vi.vname in
             if oldid <> vi.vid then
-              ignore (warn "The name %s is used for two distinct globals"
-                        vi.vname);
+              warn "The name %s is used for two distinct globals"
+                        vi.vname;
             (* Here if we have used this name already. Go ahead *)
             ()
           with Not_found -> begin
@@ -6385,8 +6385,8 @@ let uniqueVarNames (f: file) : unit =
                ~data:!currentLoc
             in
             if false && newname <> v.vname then (* Disable this warning *)
-              ignore (warn "uniqueVarNames: Changing the name of local %s in %s to %s (due to duplicate at %a)"
-                        v.vname fdec.svar.vname newname d_loc oldloc);
+              warn "uniqueVarNames: Changing the name of local %s in %s to %s (due to duplicate at %a)"
+                        v.vname fdec.svar.vname newname d_loc oldloc;
             v.vname <- newname
           in
           (* Do the formals first *)
@@ -6657,13 +6657,13 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
   | Break(l) -> begin try
                   s.skind <- Goto(break_dest (),l)
                 with e ->
-                  ignore (error "prepareCFG: break: %a@!" d_stmt s) ;
+                  error "prepareCFG: break: %a@!" d_stmt s;
                   raise e
                 end
   | Continue(l) -> begin try
                   s.skind <- Goto(cont_dest (),l)
                 with e ->
-                  ignore (error "prepareCFG: continue: %a@!" d_stmt s) ;
+                  error "prepareCFG: continue: %a@!" d_stmt s;
                   raise e
                 end
   | If(e,b1,b2,l,el) -> xform_switch_block b1 break_dest cont_dest ;
