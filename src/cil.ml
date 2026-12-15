@@ -1175,87 +1175,78 @@ let d_loc (_: unit) (loc: location) : doc =
 
 let d_thisloc (_: unit) : doc = d_loc () !currentLoc
 
-let error (fmt : ('a,unit,doc) format) : 'a =
+let error (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Error: %a@!"
-              d_thisloc insert d);
-    nil
+    eprintf "%t: Error: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
-let unimp (fmt : ('a,unit,doc) format) : 'a =
+let unimp (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Unimplemented: %a@!"
-              d_thisloc insert d);
-    nil
+    eprintf "%t: Unimplemented: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
-let bug (fmt : ('a,unit,doc) format) : 'a =
+let bug (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Bug: %a@!"
-              d_thisloc insert d);
-    E.showContext ();
-    nil
+    eprintf "%t: Bug: %a@!"
+              d_thisloc insert d;
+    E.showContext ()
   in
   Pretty.gprintf f fmt
 
-let errorLoc (loc: location) (fmt : ('a,unit,doc) format) : 'a =
+let errorLoc (loc: location) (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%a: Error: %a@!"
-              d_loc loc insert d);
-    E.showContext ();
-    nil
+    eprintf "%a: Error: %a@!"
+              d_loc loc insert d;
+    E.showContext ()
   in
   Pretty.gprintf f fmt
 
-let warn (fmt : ('a,unit,doc) format) : 'a =
+let warn (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%t: Warning: %a@!"
-              d_thisloc insert d);
-    nil
+    eprintf "%t: Warning: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
 
-let warnOpt (fmt : ('a,unit,doc) format) : 'a =
+let warnOpt (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     if !E.warnFlag then
-      ignore (eprintf "%t: Warning: %a@!"
-                d_thisloc insert d);
-    nil
+      eprintf "%t: Warning: %a@!"
+                d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
-let warnContext (fmt : ('a,unit,doc) format) : 'a =
+let warnContext (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%t: Warning: %a@!"
-              d_thisloc insert d);
-    E.showContext ();
-    nil
+    eprintf "%t: Warning: %a@!"
+              d_thisloc insert d;
+    E.showContext ()
   in
   Pretty.gprintf f fmt
 
-let warnContextOpt (fmt : ('a,unit,doc) format) : 'a =
+let warnContextOpt (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     if !E.warnFlag then
-      ignore (eprintf "%t: Warning: %a@!"
-                d_thisloc insert d);
-    E.showContext ();
-    nil
+      eprintf "%t: Warning: %a@!"
+                d_thisloc insert d;
+    E.showContext ()
   in
   Pretty.gprintf f fmt
 
-let warnLoc (loc: location) (fmt : ('a,unit,doc) format) : 'a =
+let warnLoc (loc: location) (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%a: Warning: %a@!"
-              d_loc loc insert d);
-    E.showContext ();
-    nil
+    eprintf "%a: Warning: %a@!"
+              d_loc loc insert d;
+    E.showContext ()
   in
   Pretty.gprintf f fmt
 
@@ -2152,8 +2143,8 @@ let mkCilint (ik:ikind) (i:int64) : cilint =
 let kintegerCilintString (k: ikind) (i: cilint) (s:string option): exp =
   let i', truncated = truncateCilint k i in
   if truncated = BitTruncation && !warnTruncate then
-    ignore (warnOpt "Truncating integer %s to %s"
-              (string_of_cilint i) (string_of_cilint i'));
+    warnOpt "Truncating integer %s to %s"
+              (string_of_cilint i) (string_of_cilint i');
   Const (CInt(i', k, s))
 
 let kintegerCilint (k: ikind) (i: cilint) : exp =
@@ -2313,30 +2304,30 @@ let rec alignOf_int t =
       (* no __aligned__ attribute, so get the default alignment *)
       alignOfType ()
   | _ when !ignoreAlignmentAttrs ->
-      ignore (warn "ignoring recursive align attributes on %a"
-                (!pd_type) t);
+      warn "ignoring recursive align attributes on %a"
+                (!pd_type) t;
       alignOfType ()
   | (Attr(_, [a]) as at)::rest -> begin
       if rest <> [] then
-        ignore (warn "ignoring duplicate align attributes on %a"
-                  (!pd_type) t);
+        warn "ignoring duplicate align attributes on %a"
+                  (!pd_type) t;
       match intOfAttrparam a with
         Some n -> n
       | None ->
-          ignore (warn "alignment attribute \"%a\" not understood on %a"
-                    (!pd_attr) at (!pd_type) t);
+          warn "alignment attribute \"%a\" not understood on %a"
+                    (!pd_attr) at (!pd_type) t;
           alignOfType ()
     end
    | Attr(_, [])::rest ->
        (* aligned with no arg means a power of two at least as large as
           any alignment on the system.*)
        if rest <> [] then
-         ignore(warn "ignoring duplicate align attributes on %a"
-                  (!pd_type) t);
+         warn "ignoring duplicate align attributes on %a"
+                  (!pd_type) t;
        !M.theMachine.M.alignof_aligned
   | at::_ ->
-      ignore (warn "alignment attribute \"%a\" not understood on %a"
-                (!pd_attr) at (!pd_type) t);
+      warn "alignment attribute \"%a\" not understood on %a"
+                (!pd_attr) at (!pd_type) t;
       alignOfType ()
 
 (* alignment of a possibly-packed struct field. *)
@@ -2565,8 +2556,8 @@ and bitsOffset (baset: typ) (off: offset) : int * int =
               oaLastFieldWidth = 0;
               oaPrevBitPack    = None } prevflds
         in
-        (* ignore (E.log "Field %s of %s: start=%d, lastFieldStart=%d\n"
-                  f.fname f.fcomp.cname start lastoff.oaLastFieldStart); *)
+        (* E.log "Field %s of %s: start=%d, lastFieldStart=%d\n"
+                  f.fname f.fcomp.cname start lastoff.oaLastFieldStart; *)
         loopOff f.ftype lastoff.oaLastFieldWidth
                (start + lastoff.oaLastFieldStart) off
   in
@@ -2756,8 +2747,8 @@ and constFoldBinOp (machdep: bool) bop e1 e2 tres =
       | _ -> BinOp(bop, e1', e2', tres)
     in
     if debugConstFold then
-      ignore (E.log "Folded %a to %a\n"
-                (!pd_exp) (BinOp(bop, e1', e2', tres)) (!pd_exp) newe);
+      E.log "Folded %a to %a\n"
+                (!pd_exp) (BinOp(bop, e1', e2', tres)) (!pd_exp) newe;
     newe
   end else
     BinOp(bop, e1', e2', tres)
@@ -3462,7 +3453,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
         match pickLabel !sref.labels with
           Some lbl -> text ("&& " ^ lbl)
         | None ->
-            ignore (error "Cannot find label for target of address of label");
+            error "Cannot find label for target of address of label";
             text "&& __invalid_label"
     end
 
@@ -3874,7 +3865,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
         match pickLabel !sref.labels with
           Some lbl -> self#pLineDirective l ++ text ("goto " ^ lbl ^ ";")
         | None ->
-            ignore (error "Cannot find label for target of goto");
+            error "Cannot find label for target of goto";
             text "goto __invalid_label;"
     end
 
@@ -4030,7 +4021,7 @@ class defaultCilPrinterClass : cilPrinter = object (self)
                               match pickLabel !stmt.labels with
                                 Some lbl -> text lbl
                               | None ->
-                                  ignore (error "Cannot find label for target of goto");
+                                  error "Cannot find label for target of goto";
                                   text "__invalid_label"
                               ) () gotos))))
                 ++ unalign)
@@ -5140,7 +5131,7 @@ let loadBinaryFile (filename : string) : file =
        keys in loaded.savedFile to prevent conflicts.  But since that hasn't
        been implemented yet, just print a warning.  If you do implement this,
        please send it to the CIL maintainers. *)
-    ignore (E.warn "You are possibly loading a binary file after another file has been loaded.  This isn't currently supported, so varinfo and compinfo id numbers may conflict.")
+    E.warn "You are possibly loading a binary file after another file has been loaded.  This isn't currently supported, so varinfo and compinfo id numbers may conflict."
   end;
   nextGlobalVID := max loaded.savedNextVID !nextGlobalVID;
   nextCompinfoKey := max loaded.savedNextCompinfoKey !nextCompinfoKey;
@@ -5595,7 +5586,7 @@ and childrenAttrparam (vis: cilVisitor) (aa: attrparam) : attrparam =
         let e' = fAttrP e in
         if e' != e then AAlignOfE e' else aa
     | ASizeOfS _ | AAlignOfS _ ->
-        ignore (warn "Visitor inside of a type signature.");
+        warn "Visitor inside of a type signature.";
         aa
     | AUnOp (uo, e1) ->
         let e1' = fAttrP e1 in
@@ -5630,7 +5621,7 @@ and childrenAttrparam (vis: cilVisitor) (aa: attrparam) : attrparam =
 
 
 let rec visitCilFunction (vis : cilVisitor) (f : fundec) : fundec =
-  if debugVisit then ignore (E.log "Visiting function %s\n" f.svar.vname);
+  if debugVisit then E.log "Visiting function %s\n" f.svar.vname;
   assertEmptyQueue vis;
   let f = doVisit vis (vis#vfunc f) childrenFunction f in
 
@@ -5788,7 +5779,7 @@ let visitCilFileSameGlobals (vis : cilVisitor) (f : file) : unit =
     match fGlob g with
       [g'] when g' == g || Util.equals g' g -> () (* Try to do the pointer check first *)
     | gl ->
-        ignore (E.log "You used visitCilFilSameGlobals but the global got changed:\n %a\nchanged to %a\n" d_global g (docList ~sep:line (d_global ())) gl);
+        E.log "You used visitCilFilSameGlobals but the global got changed:\n %a\nchanged to %a\n" d_global g (docList ~sep:line (d_global ())) gl;
         ())
 
 (* Be careful with visiting the whole file because it might be huge. *)
@@ -5854,14 +5845,14 @@ let getGlobInit ?(main_name="main") (fl: file) =
                                :: m.sbody.bstmts);
               inserted := true;
               if !E.verboseFlag then
-                ignore (E.log "Inserted the globinit\n");
+                E.log "Inserted the globinit\n";
               fl.globinitcalled <- true;
           | _ -> ())
         fl.globals;
 
       if not !inserted then
-        ignore (E.warn "Cannot find %s to add global initializer %s"
-                  main_name f.svar.vname);
+        E.warn "Cannot find %s to add global initializer %s"
+                  main_name f.svar.vname;
 
       f
   end
@@ -5888,7 +5879,7 @@ let dumpFile (pp: cilPrinter) (out : out_channel) (outfile: string) file =
   Pretty.fastMode := true;
 
   if !E.verboseFlag then
-    ignore (E.log "printing file %s\n" outfile);
+    E.log "printing file %s\n" outfile;
   let print x = fprint out ~width:78 x in
   print (text ("/* Generated by Goblint-CIL v. " ^ cilVersion ^ " */\n" ^
                (* sm: I want to easily tell whether the generated output
@@ -6116,8 +6107,8 @@ let mkMem ~(addr: exp) ~(off: offset) : lval =
         addOffsetLval (Index(zero, off)) lv
     | _, _ -> Mem addr, off
   in
-(*  ignore (E.log "memof : %a:%a\nresult = %a\n"
-            d_plainexp addr d_plainoffset off d_plainexp res); *)
+(*  E.log "memof : %a:%a\nresult = %a\n"
+            d_plainexp addr d_plainoffset off d_plainexp res; *)
   res
 
 
@@ -6366,8 +6357,8 @@ let uniqueVarNames (f: file) : unit =
           (try
             let oldid = H.find globalNames vi.vname in
             if oldid <> vi.vid then
-              ignore (warn "The name %s is used for two distinct globals"
-                        vi.vname);
+              warn "The name %s is used for two distinct globals"
+                        vi.vname;
             (* Here if we have used this name already. Go ahead *)
             ()
           with Not_found -> begin
@@ -6394,8 +6385,8 @@ let uniqueVarNames (f: file) : unit =
                ~data:!currentLoc
             in
             if false && newname <> v.vname then (* Disable this warning *)
-              ignore (warn "uniqueVarNames: Changing the name of local %s in %s to %s (due to duplicate at %a)"
-                        v.vname fdec.svar.vname newname d_loc oldloc);
+              warn "uniqueVarNames: Changing the name of local %s in %s to %s (due to duplicate at %a)"
+                        v.vname fdec.svar.vname newname d_loc oldloc;
             v.vname <- newname
           in
           (* Do the formals first *)
@@ -6666,13 +6657,13 @@ let rec xform_switch_stmt s break_dest cont_dest = begin
   | Break(l) -> begin try
                   s.skind <- Goto(break_dest (),l)
                 with e ->
-                  ignore (error "prepareCFG: break: %a@!" d_stmt s) ;
+                  error "prepareCFG: break: %a@!" d_stmt s;
                   raise e
                 end
   | Continue(l) -> begin try
                   s.skind <- Goto(cont_dest (),l)
                 with e ->
-                  ignore (error "prepareCFG: continue: %a@!" d_stmt s) ;
+                  error "prepareCFG: continue: %a@!" d_stmt s;
                   raise e
                 end
   | If(e,b1,b2,l,el) -> xform_switch_block b1 break_dest cont_dest ;

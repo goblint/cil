@@ -74,8 +74,8 @@ let lvh_pretty () lvh = LvExpHash.fold (fun lv e d ->
 (* the result must be the intersection of eh1 and eh2 *)
 (* exp IH.t -> exp IH.t -> exp IH.t *)
 let lvh_combine lvh1 lvh2 =
-  if !debug then ignore(E.log "lvh_combine: combining %a\n and\n %a\n"
-			  lvh_pretty lvh1 lvh_pretty lvh2);
+  if !debug then E.log "lvh_combine: combining %a\n and\n %a\n"
+			  lvh_pretty lvh1 lvh_pretty lvh2;
   let lvh' = LvExpHash.copy lvh1 in (* eh' gets all of eh1 *)
   LvExpHash.iter (fun lv e1 ->
     try let e2l = LvExpHash.find_all lvh2 lv in
@@ -87,8 +87,8 @@ let lvh_combine lvh1 lvh2 =
     List.iter (fun e -> LvExpHash.add lvh' lv e) e1l'
     with Not_found ->
       LvExpHash.remove lvh' lv) lvh1;
-  if !debug then ignore(E.log "with result %a\n"
-			  lvh_pretty lvh');
+  if !debug then E.log "with result %a\n"
+			  lvh_pretty lvh';
   lvh'
 
 
@@ -282,8 +282,8 @@ let lvh_handle_inst i lvh =
       end
       | _ -> begin (* e is volatile *)
         (* must remove mapping for lv *)
-	    if !debug then ignore(E.log "lvh_handle_inst: %a is volatile. killing %a\n"
-		    d_exp e d_lval lv);
+	    if !debug then E.log "lvh_handle_inst: %a is volatile. killing %a\n"
+		    d_exp e d_lval lv;
 	    LvExpHash.remove lvh lv;
 	    lvh_kill_lval lvh lv;
 	    lvh
@@ -367,8 +367,8 @@ let computeAEs fd =
   IH.clear AvailableExps.stmtStartData;
   IH.add AvailableExps.stmtStartData first_stm.sid (LvExpHash.create 4);
   time "compute" AE.compute [first_stm]
-  with Failure _ -> if !debug then ignore(E.log "fn w/ no stmts?\n")
-  | Not_found -> if !debug then ignore(E.log "no data for first_stm?\n")
+  with Failure _ -> if !debug then E.log "fn w/ no stmts?\n"
+  | Not_found -> if !debug then E.log "no data for first_stm?\n"
 
 
 (* get the AE data for a statement *)
@@ -378,7 +378,7 @@ let getAEs sid =
 
 (* get the AE data for an instruction list *)
 let instrAEs il sid lvh out =
-  if !debug then ignore(E.log "instrAEs\n");
+  if !debug then E.log "instrAEs\n";
   let proc_one hil i =
     match hil with
       [] -> let lvh' = LvExpHash.copy lvh in
@@ -406,31 +406,31 @@ class aeVisitorClass = object(self)
     sid <- stm.sid;
     match getAEs sid with
       None ->
-	if !debug then ignore(E.log "aeVis: stm %d has no data\n" sid);
+	if !debug then E.log "aeVis: stm %d has no data\n" sid;
 	cur_ae_dat <- None;
 	DoChildren
     | Some eh ->
 	match stm.skind with
 	  Instr il ->
-	    if !debug then ignore(E.log "aeVist: visit il\n");
+	    if !debug then E.log "aeVist: visit il\n";
 	    ae_dat_lst <- time "instrAEs" (instrAEs il stm.sid eh) false;
 	    DoChildren
 	| _ ->
-	    if !debug then ignore(E.log "aeVisit: visit non-il\n");
+	    if !debug then E.log "aeVisit: visit non-il\n";
 	    cur_ae_dat <- None;
 	    DoChildren
 
   method! vinst i =
-    if !debug then ignore(E.log "aeVist: before %a, ae_dat_lst is %d long\n"
-			    d_instr i (List.length ae_dat_lst));
+    if !debug then E.log "aeVist: before %a, ae_dat_lst is %d long\n"
+			    d_instr i (List.length ae_dat_lst);
     try
       let data = List.hd ae_dat_lst in
       cur_ae_dat <- Some(data);
       ae_dat_lst <- List.tl ae_dat_lst;
-      if !debug then ignore(E.log "aeVisit: data is %a\n" lvh_pretty data);
+      if !debug then E.log "aeVisit: data is %a\n" lvh_pretty data;
       DoChildren
     with Failure _ ->
-      if !debug then ignore(E.log "aeVis: il ae_dat_lst mismatch\n");
+      if !debug then E.log "aeVis: il ae_dat_lst mismatch\n";
       DoChildren
 
   method get_cur_eh () =

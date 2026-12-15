@@ -60,17 +60,17 @@ and alphaWorker      ~(alphaTable: (string, 'a alphaTableData ref) H.t)
                      (make_new: bool) : string * 'a = 
   let prefix, suffix, (numsuffix: int) = splitNameForAlpha ~lookupname in
   if debugAlpha prefix then
-    ignore (E.log "Alpha worker: prefix=%s suffix=%s (%d) create=%b. " 
-              prefix suffix numsuffix make_new);
+    E.log "Alpha worker: prefix=%s suffix=%s (%d) create=%b. " 
+              prefix suffix numsuffix make_new;
   let newname, (olddata: 'a) = 
     try
       let rc = H.find alphaTable prefix in
       let max, suffixes = !rc in 
       (* We have seen this prefix *)
       if debugAlpha prefix then
-        ignore (E.log " Old max %d. Old suffixes: @[%a@]" max
+        E.log " Old max %d. Old suffixes: @[%a@]" max
                   (docList 
-                     (fun (s, l) -> dprintf "%s" (* d_loc l *) s)) (SuffixMap.bindings suffixes));
+                     (fun (s, l) -> dprintf "%s" (* d_loc l *) s)) (SuffixMap.bindings suffixes);
       (* Save the undo info *)
       (match undolist with 
         Some l -> l := AlphaChangedSuffix (rc, !rc) :: !l
@@ -105,12 +105,12 @@ and alphaWorker      ~(alphaTable: (string, 'a alphaTableData ref) H.t)
         Some l -> l := AlphaAddedSuffix prefix :: !l
       | _ -> ());
       H.add alphaTable prefix (ref (numsuffix, SuffixMap.singleton suffix data));
-      if debugAlpha prefix then ignore (E.log " First seen. ");
+      if debugAlpha prefix then E.log " First seen. ";
       lookupname, data  (* Return the original name *)
     end
   in
   if debugAlpha prefix then
-    ignore (E.log " Res=: %s \n" newname (* d_loc oldloc *));
+    E.log " Res=: %s \n" newname (* d_loc oldloc *);
   newname, olddata
 
 (* Strip the suffix. Return the prefix, the suffix (including the separator 
@@ -163,7 +163,7 @@ let undoAlphaChanges ~(alphaTable: (string, 'a alphaTableData ref) H.t)
           where := old
       | AlphaAddedSuffix name -> 
           if debugAlpha name then 
-            ignore (E.log "Removing %s from alpha table\n" name);
+            E.log "Removing %s from alpha table\n" name;
           H.remove alphaTable name)
     undolist
 

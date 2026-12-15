@@ -84,7 +84,7 @@ let int64_to_char value =
 (* Some debugging support for line numbers *)
 let dbgToken (t: token) =
   if false then begin
-    ignore (E.log "%a" insert
+    E.log "%a" insert
               (match t with
                 IDENT (n, l) -> dprintf "IDENT(%s,%d)\n" n l.Cabs.lineno
               | LBRACE l -> dprintf "LBRACE(%d)\n" l.Cabs.lineno
@@ -92,7 +92,7 @@ let dbgToken (t: token) =
               | IF l -> dprintf "IF(%d)\n" l.Cabs.lineno
               | SWITCH l -> dprintf "SWITCH(%d)\n" l.Cabs.lineno
               | RETURN l -> dprintf "RETURN(%d)\n" l.Cabs.lineno
-              | _ -> nil));
+              | _ -> nil);
     t
   end else
     t

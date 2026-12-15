@@ -148,9 +148,9 @@
 
  (* Find the representative with or without path compression *)
  let rec find (pathcomp : bool) (nd : 'a node) =
-   if debugFind then ignore (E.log "  find %s(%d)\n" nd.nname nd.nfidx);
+   if debugFind then E.log "  find %s(%d)\n" nd.nname nd.nfidx;
    if nd.nrep == nd then (
-     if debugFind then ignore (E.log "  = %s(%d)\n" nd.nname nd.nfidx);
+     if debugFind then E.log "  = %s(%d)\n" nd.nname nd.nfidx;
      nd)
    else
      let res = find pathcomp nd.nrep in
@@ -173,8 +173,8 @@
           are not already equivalent and the time we invoke the union operation
           we check type isomorphism which might change the equivalence classes *)
        (*
-     ignore (warn "unioning already equivalent nodes for %s(%d)"
-               nd1.nname nd1.nfidx);
+     warn "unioning already equivalent nodes for %s(%d)"
+               nd1.nname nd1.nfidx;
  *)
        nd1,
        fun x -> x )
@@ -225,8 +225,8 @@
  (*
  let union (nd1: 'a node) (nd2: 'a node) : 'a node * (unit -> unit) =
    if nd1 == nd2 && nd1.nname = "!!!intEnumInfo!!!" then begin
-     ignore (warn "unioning two identical nodes for %s(%d)"
-               nd1.nname nd1.nfidx);
+     warn "unioning two identical nodes for %s(%d)"
+               nd1.nname nd1.nfidx;
      nd1, fun x -> x
    end else
      union nd1 nd2
@@ -234,20 +234,20 @@
  (* Find the representative for a node and compress the paths in the process *)
  let findReplacement (pathcomp : bool) (eq : (int * string, 'a node) H.t)
      (fidx : int) (name : string) : ('a * int) option =
-   if debugFind then ignore (E.log "findReplacement for %s(%d)\n" name fidx);
+   if debugFind then E.log "findReplacement for %s(%d)\n" name fidx;
    try
      let nd = H.find eq (fidx, name) in
      if nd.nrep == nd then (
-       if debugFind then ignore (E.log "  is a representative\n");
+       if debugFind then E.log "  is a representative\n";
        None (* No replacement if this is the representative of its class *))
      else
        let rep = find pathcomp nd in
        if rep != rep.nrep then
          E.s (bug "find does not return the representative\n");
-       if debugFind then ignore (E.log "  RES = %s(%d)\n" rep.nname rep.nfidx);
+       if debugFind then E.log "  RES = %s(%d)\n" rep.nname rep.nfidx;
        Some (rep.ndata, rep.nfidx)
    with Not_found ->
-     if debugFind then ignore (E.log "  not found in the map\n");
+     if debugFind then E.log "  not found in the map\n";
      None
 
  (* Make a node if one does not already exist. Otherwise return the
@@ -255,7 +255,7 @@
  let getNode (eq : (int * string, 'a node) H.t) (syn : (string, 'a node) H.t)
      (fidx : int) (name : string) (data : 'a) (l : (location * int) option) =
    let debugGetNode = false in
-   if debugGetNode then ignore (E.log "getNode(%s(%d), %a)\n" name fidx d_nloc l);
+   if debugGetNode then E.log "getNode(%s(%d), %a)\n" name fidx d_nloc l;
    try
      let res = H.find eq (fidx, name) in
 
@@ -271,24 +271,24 @@
                 name fidx old_idx d_loc old_l idx d_loc l)
          else ()
      | _, _ -> ());
-     if debugGetNode then ignore (E.log "  node already found\n");
+     if debugGetNode then E.log "  node already found\n";
      find false res
      (* No path compression *)
    with Not_found ->
      let res = mkSelfNode eq syn fidx name data l in
-     if debugGetNode then ignore (E.log "   made a new one\n");
+     if debugGetNode then E.log "   made a new one\n";
      res
 
  (* Dump a graph *)
  let dumpGraph (what : string) (eq : (int * string, 'a node) H.t) : unit =
-   ignore (E.log "Equivalence graph for %s is:\n" what);
+   E.log "Equivalence graph for %s is:\n" what;
    H.iter
      (fun (fidx, name) nd ->
        ignore
          (E.log "  %s(%d) %s-> " name fidx
             (if nd.nloc = None then "(undef)" else ""));
-       if nd.nrep == nd then ignore (E.log "*\n")
-       else ignore (E.log " %s(%d)\n" nd.nrep.nname nd.nrep.nfidx))
+       if nd.nrep == nd then E.log "*\n"
+       else E.log " %s(%d)\n" nd.nrep.nname nd.nrep.nfidx)
      eq
 
  (* For each name space we define a set of equivalence classes *)
@@ -769,7 +769,7 @@
  let oneFilePass1 (f : file) : unit =
    H.add fileNames !currentFidx f.fileName;
    if debugMerge || !E.verboseFlag then
-     ignore (E.log "Pre-merging (%d) %s\n" !currentFidx f.fileName);
+     E.log "Pre-merging (%d) %s\n" !currentFidx f.fileName;
    currentDeclIdx := 0;
    if f.globinitcalled || f.globinit <> None then
      E.s (E.warn "Merging file %s has global initializer" f.fileName);
@@ -1327,7 +1327,7 @@
     have replaced the names. *)
  let oneFilePass2 (f : file) =
    if debugMerge || !E.verboseFlag then
-     ignore (E.log "Final merging phase (%d): %s\n" !currentFidx f.fileName);
+     E.log "Final merging phase (%d): %s\n" !currentFidx f.fileName;
    currentDeclIdx := 0;
    (* Even though we don't need it anymore *)
    H.clear varUsedAlready;
@@ -1351,7 +1351,7 @@
          let newName, _ = A.newAlphaName ~alphaTable:vtAlpha ~undolist:None ~lookupname:vi.vname ~data:!currentLoc in
          (* Remember the original name *)
          H.add originalVarNames newName vi.vname;
-         if debugMerge then ignore (E.log "renaming %s at %a to %s\n" vi.vname d_loc vloc newName);
+         if debugMerge then E.log "renaming %s at %a to %s\n" vi.vname d_loc vloc newName;
          vi.vname <- newName;
          vi.vid <- newVID ();
          vi.vreferenced <- true;
@@ -1431,7 +1431,7 @@
                List.iter2 (fun oldn a -> if oldn <> "" then a.vname <- oldn) oldnames fdec.sformals;
                (* Reflect them in the type *)
                setFormals fdec fdec.sformals
-            | None -> ignore (warnOpt "Cannot find %s in formalNames" origname)
+            | None -> warnOpt "Cannot find %s in formalNames" origname
            );
            (* See if we can remove this inline function *)
            if fdec'.svar.vinline && !merge_inlines then (
@@ -1440,19 +1440,19 @@
              let inode = getNode vEq vSyn !currentFidx origname fdec'.svar (Some (l, !currentDeclIdx))
              in
              if debugInlines then (
-               ignore (E.log "getNode %s(%d) with loc=%a. declidx=%d\n" inode.nname inode.nfidx d_nloc inode.nloc !currentDeclIdx);
-               ignore (E.log "Looking for previous definition of inline %s(%d)\n" origname !currentFidx)
+               E.log "getNode %s(%d) with loc=%a. declidx=%d\n" inode.nname inode.nfidx d_nloc inode.nloc !currentDeclIdx;
+               E.log "Looking for previous definition of inline %s(%d)\n" origname !currentFidx
              );
              try
                let oldinode = H.find inlineBodies printout in
-               if debugInlines then ignore (E.log "  Matches %s(%d)\n" oldinode.nname oldinode.nfidx);
+               if debugInlines then E.log "  Matches %s(%d)\n" oldinode.nname oldinode.nfidx;
                (* There is some other inline function with the same printout.
                   We should reuse this, but watch for the case when the inline
                   was already used. *)
                if H.mem varUsedAlready fdec'.svar.vname then
                  if mergeInlinesRepeat () then repeatPass2 := true
                  else (
-                   ignore (warn "Inline function %s because it is used before it is defined" fdec'.svar.vname);
+                   warn "Inline function %s because it is used before it is defined" fdec'.svar.vname;
                    raise Not_found);
                let _ = union oldinode inode in
                (* Clean up the vreferenced bit in the new inline, so that we
@@ -1463,7 +1463,7 @@
                ()
                (* Drop this definition *)
              with Not_found ->
-               if debugInlines then ignore (E.log " Not found\n");
+               if debugInlines then E.log " Not found\n";
                H.add inlineBodies printout inode;
                mergePushGlobal g')
            else if mergeGlobals && not (fdec'.svar.vstorage = Static || fdec'.svar.vinline) then ( (* !merge_inlines is false here anyway *)
@@ -1483,10 +1483,10 @@
                else
                  (* the checksums differ, so print a warning but keep the older one to avoid a link error later. *)
                  (* I think this is a reasonable approximation of what ld does. *)
-                 ignore (warn
+                 warn
                       "def'n of func %s at %a (sum %d) conflicts with the one at %a (sum %d); keeping the one at %a."
                       fdec'.svar.vname d_loc l sum d_loc prevLoc prevSum d_loc
-                      prevLoc)
+                      prevLoc
             )
            else
              (* not attempting to merge global functions, or it was static or inline *)
@@ -1605,7 +1605,7 @@
            (P.dprintf "error when merging global %a: %s" d_global g
               (Printexc.to_string e))
        in
-       ignore (E.log "%s" globStr);
+       E.log "%s" globStr;
        (*"error when merging global: %s" (Printexc.to_string e);*)
        mergePushGlobal
          (GText (P.sprint ~width:80 (P.dprintf "/* error at %t:" d_thisloc)));
@@ -1646,8 +1646,8 @@
      (* Now check if we have inlines that we could not remove
         H.iter (fun name _ ->
           if not (H.mem inlinesRemoved name) then
-            ignore (warn "Could not remove inline %s. I have no idea why!"
-                      name))
+            warn "Could not remove inline %s. I have no idea why!"
+                      name)
           inlinesToRemove *))
 
  let merge (files : file list) (newname : string) : file =

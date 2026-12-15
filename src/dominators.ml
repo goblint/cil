@@ -153,8 +153,8 @@ let computeIDom ?(doCFG:bool=true) (f: fundec) : stmt option IH.t =
                    E.s (E.bug "Statement %d is not in its list of dominators"
                           s.sid);
                end;
-               ignore (E.log "Dominators for %d: %a\n" s.sid
-                         DT.pretty (BS.remove s sdoms)))
+               E.log "Dominators for %d: %a\n" s.sid
+                         DT.pretty (BS.remove s sdoms))
              f.sallstmts;
 
         (* Now fill the immediate dominators for all nodes *)
@@ -232,8 +232,8 @@ let computeDomTree ?(doCFG:bool=true) (f: fundec)
                    E.s (E.bug "Statement %d is not in its list of dominators"
                           s.sid);
                end;
-               ignore (E.log "Dominators for %d: %a\n" s.sid
-                         DT.pretty (BS.remove s sdoms)))
+               E.log "Dominators for %d: %a\n" s.sid
+                         DT.pretty (BS.remove s sdoms))
              f.sallstmts;
 
         (* Now fill the immediate dominators for all nodes *)
@@ -348,13 +348,13 @@ let findNaturalLoops (f: fundec)
   in
 
   if debug then
-    ignore (E.log "Natural loops:\n%a\n"
+    E.log "Natural loops:\n%a\n"
               (docList ~sep:line
                  (fun (s, backs) ->
                    dprintf "    Start: %d, backs:%a"
                      s.sid
                      (docList (fun b -> num b.sid))
                      backs))
-              loops);
+              loops;
 
   loops

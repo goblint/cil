@@ -79,7 +79,7 @@ let showContext () =
   let rec loop = function
       [] -> ()
     | f :: rest -> (errorContext := rest; (* Just in case f raises an error *)
-                    ignore (fprintf !logChannel "  Context : %t@!" f);
+                    fprintf !logChannel "  Context : %t@!" f;
                     loop rest)
   in
   let old = !errorContext in
@@ -92,7 +92,7 @@ let showContext () =
   end
 
 let contextMessage (name: string) (d: doc) =
-  ignore (fprintf !logChannel "%s: %a@!" name insert d);
+  fprintf !logChannel "%s: %a@!" name insert d;
   showContext ()
 
 let warnFlag = ref false
@@ -303,7 +303,7 @@ let parse_error (msg: string) : 'a =
   let token_start, token_end =
     try Parsing.symbol_start (), Parsing.symbol_end ()
     with e -> begin
-      ignore (warn "Parsing raised %s\n" (Printexc.to_string e));
+      warn "Parsing raised %s\n" (Printexc.to_string e);
       0, 0
     end
   in

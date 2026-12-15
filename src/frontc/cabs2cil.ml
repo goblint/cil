@@ -199,7 +199,7 @@ let transparentUnionArgs : (int * typ) list ref = ref []
 let debugLoc = false
 let convLoc (l : cabsloc) =
   if debugLoc then
-    ignore (E.log "convLoc at %s: line %d, byte %d, column %d\n" l.filename l.lineno l.byteno l.columnno);
+    E.log "convLoc at %s: line %d, byte %d, column %d\n" l.filename l.lineno l.byteno l.columnno;
   {line = l.lineno; file = l.filename; byte = l.byteno; column = l.columnno; endLine = l.endLineno; endByte = l.endByteno; endColumn = l.endColumnno; synthetic = false;}
 
 
@@ -360,7 +360,7 @@ let scopes :  undoScope list ref list ref = ref []
 
 (* When you add to env, you also add it to the current scope *)
 let addLocalToEnv (n: string) (d: envdata) =
-(*  ignore (E.log "%a: adding local %s to env\n" d_loc !currentLoc n); *)
+(*  E.log "%a: adding local %s to env\n" d_loc !currentLoc n; *)
   H.add env n (d, !currentLoc);
   H.add environment n (d, !currentLoc);
     (* If we are in a scope, then it means we are not at top level. Add the
@@ -377,7 +377,7 @@ let addLocalToEnv (n: string) (d: envdata) =
 
 
 let addGlobalToEnv (k: string) (d: envdata) : unit =
-(*  ignore (E.log "%a: adding global %s to env\n" d_loc !currentLoc k); *)
+(*  E.log "%a: adding global %s to env\n" d_loc !currentLoc k; *)
   H.add env k (d, !currentLoc);
   H.add environment k (d, !currentLoc);
   (* Also add it to the global environment *)
@@ -526,7 +526,7 @@ let lookupGlobalVar (n: string) : varinfo * location =
 (* Add a new variable. Do alpha-conversion if necessary *)
 let alphaConvertVarAndAddToEnv (addtoenv: bool) (vi: varinfo) : varinfo =
 (*
-  ignore (E.log "%t: alphaConvert(addtoenv=%b) %s" d_thisloc addtoenv vi.vname);
+  E.log "%t: alphaConvert(addtoenv=%b) %s" d_thisloc addtoenv vi.vname;
 *)
   (* Announce the name to the alpha conversion table *)
   let newname, oldloc = newAlphaName (addtoenv && vi.vglob) "" vi.vname in
@@ -589,10 +589,10 @@ let alphaConvertVarAndAddToEnv (addtoenv: bool) (vi: varinfo) : varinfo =
     else
       addLocalToEnv vi.vname (EnvVar newvi));
 (*
-  ignore (E.log "  new=%s\n" newvi.vname);
+  E.log "  new=%s\n" newvi.vname;
 *)
-(*  ignore (E.log "After adding %s alpha table is: %a\n"
-            newvi.vname docAlphaTable alphaTable); *)
+(*  E.log "After adding %s alpha table is: %a\n"
+            newvi.vname docAlphaTable alphaTable; *)
   newvi
 
 
@@ -617,7 +617,7 @@ let rec stripConstLocalType (t: typ) : typ =
       (* We must go and drop the consts from the typeinfo as well ! *)
       let t' = stripConstLocalType ti.ttype in
       if t != t' then begin
-        (* ignore (warn "Stripping \"const\" from typedef %s" ti.tname); *)
+        (* warn "Stripping \"const\" from typedef %s" ti.tname; *)
         ti.ttype <- t'
       end;
       let a' = dc a in if a != a' then TNamed(ti, a') else t
@@ -637,8 +637,8 @@ let rec stripConstLocalType (t: typ) : typ =
         (fun f ->
           let t' = stripConstLocalType f.ftype in
           if t' != f.ftype then begin
-            ignore (warnOpt "Stripping \"const\" from field %s of %s"
-                      f.fname (compFullName ci));
+            warnOpt "Stripping \"const\" from field %s of %s"
+                      f.fname (compFullName ci);
             f.ftype <- t'
           end)
         ci.cfields;
@@ -675,7 +675,7 @@ let typeSigNoAttrs: typ -> typsig = typeSigWithAttrs (fun _ -> [])
 let newTempVar (descr:doc) (descrpure:bool) typ =
   if !currentFunctionFDEC == dummyFunDec then
     E.s (bug "newTempVar called outside a function");
-(*  ignore (E.log "stripConstLocalType(%a) for temporary\n" d_type typ); *)
+(*  E.log "stripConstLocalType(%a) for temporary\n" d_type typ; *)
   let t' = (!typeForInsertedVar) (stripConstLocalType typ) in
   (* Start with the name "tmp". The alpha converter will fix it *)
   let vi = makeVarinfo false "tmp" t' in
@@ -838,7 +838,7 @@ module BlockChunk =
     module SynthetizeLoc =
     struct
       let doLoc l =
-        (* ignore (Pretty.eprintf "synthesizeLoc %a in %a\n" d_loc l d_chunk c); *)
+        (* Pretty.eprintf "synthesizeLoc %a in %a\n" d_loc l d_chunk c; *)
         {l with synthetic = true}
 
       let doInstr: instr -> instr = function
@@ -849,7 +849,7 @@ module BlockChunk =
       (** Change all stmt and instr locs to synthetic, except the first one.
           Expressions/initializers that expand to multiple instructions cannot have intermediate locations referenced. *)
       let doChunkTail (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeLocs %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeLocs %a\n" d_chunk c; *)
         let doInstrs ~first = function
           | [] -> []
           | x :: xs when first -> x :: List.map doInstr xs
@@ -900,7 +900,7 @@ module BlockChunk =
 
       (** Change first stmt or instr loc to synthetic. *)
       let doChunkHead (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c; *)
         let doInstrs = function
           | [] -> []
           | x :: xs -> doInstr x :: xs
@@ -943,7 +943,7 @@ module BlockChunk =
 
       (** Change first stmt or instr eloc to synthetic. *)
       let eDoChunkHead (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c; *)
         let doInstrs = function
           | [] -> []
           | x :: xs -> eDoInstr x :: xs
@@ -1181,8 +1181,8 @@ module BlockChunk =
         begin match (constFold e), (constFold e'') with
               | Const(CInt(i1, _, _)), Const(CInt(i2, _, _))
               when i1 <> i2 ->
-                ignore (warnOpt
-              "Case label %a exceeds range for switch expression" d_exp e);
+                warnOpt
+              "Case label %a exceeds range for switch expression" d_exp e;
         | _ -> ()
         end;
         e''
@@ -1505,10 +1505,10 @@ let rec castTo ~kind
   in
   let debugCast = false in
   if debugCast then
-    ignore (E.log "%t: castTo:%s %a->%a\n"
+    E.log "%t: castTo:%s %a->%a\n"
               d_thisloc
               (if fromsource then "(source)" else "")
-              d_type ot d_type nt);
+              d_type ot d_type nt;
 
   if not fromsource && Util.equals (typeSig ot) (typeSig nt) then
     (* Do not put the cast if it is not necessary, unless it is from the
@@ -1520,9 +1520,9 @@ let rec castTo ~kind
                   if !insertImplicitCasts || fromsource then Cil.mkCastT ~kind ~e:e ~oldt:ot ~newt:nt' else e) in
 
     if debugCast then
-      ignore (E.log "castTo: ot=%a nt=%a\n  result is %a\n"
+      E.log "castTo: ot=%a nt=%a\n  result is %a\n"
                 d_type ot d_type nt'
-                d_plainexp (snd result));
+                d_plainexp (snd result);
 
     (* Now see if we can have a cast here *)
     match unrollType ot, unrollType nt' with
@@ -1563,11 +1563,11 @@ let rec castTo ~kind
         result
 
     | (TInt _ | TPtr _), TBuiltin_va_list _ ->
-        ignore (warnOpt "Casting %a to __builtin_va_list" d_type ot);
+        warnOpt "Casting %a to __builtin_va_list" d_type ot;
         result
 
     | TPtr _, TEnum _ ->
-        ignore (warnOpt "Casting a pointer into an enumeration type");
+        warnOpt "Casting a pointer into an enumeration type";
         result
 
           (* The expression is evaluated for its side-effects *)
@@ -1709,8 +1709,8 @@ let cabsTypeAddAttributes a0 t =
 			  let nk = intKindForSize size (not (isSigned ik')) in
 			  (nk, a0')
 			with Not_found ->
-                            (ignore (error "GCC width mode %s applied to unexpected type, or unexpected mode"
-                                       mode));
+                            (error "GCC width mode %s applied to unexpected type, or unexpected mode"
+                                       mode);
                             (ik', a0one :: a0')
 		      end
                     | _ -> (ik', a0one :: a0'))
@@ -1822,9 +1822,9 @@ let rec combineTypes (what: combineWhat) (oldt: typ) (t: typ) : typ =
             (* Make sure that at least they have the same number of fields *)
             if  oldci_nrfields <> ci_nrfields then begin
 (*
-              ignore (E.log "different number of fields: %s had %d and %s had %d\n"
+              E.log "different number of fields: %s had %d and %s had %d\n"
                         oldci.cname oldci_nrfields
-                        ci.cname ci_nrfields);
+                        ci.cname ci_nrfields;
 *)
               raise (Failure "different structs(number of fields)");
             end;
@@ -1843,8 +1843,8 @@ let rec combineTypes (what: combineWhat) (oldt: typ) (t: typ) : typ =
                 ) oldci.cfields ci.cfields
             with Failure _ as e -> begin
               (* Our assumption was wrong. Forget the isomorphism *)
-              ignore (E.log "\tFailed in our assumption that %s and %s are isomorphic\n"
-                        oldci.cname ci.cname);
+              E.log "\tFailed in our assumption that %s and %s are isomorphic\n"
+                        oldci.cname ci.cname;
               H.remove isomorphicStructs (oldci.cname, ci.cname);
               H.remove isomorphicStructs (ci.cname, oldci.cname);
               raise e
@@ -1879,11 +1879,11 @@ let rec combineTypes (what: combineWhat) (oldt: typ) (t: typ) : typ =
            if checkEqualSize false then
               oldsz
            else if checkEqualSize true then begin
-              ignore (warn "Array type comparison succeeds only based on machine-dependent constant evaluation: %a and %a"
-                       d_exp oldsz' d_exp sz');
+              warn "Array type comparison succeeds only based on machine-dependent constant evaluation: %a and %a"
+                       d_exp oldsz' d_exp sz';
               oldsz
            end else if what = CombineFunarg then begin
-              ignore (warn "Array type comparison succeeds based on being lenient for funargs, proceed with caution: %a %a" d_exp oldsz' d_exp sz');
+              warn "Array type comparison succeeds based on being lenient for funargs, proceed with caution: %a %a" d_exp oldsz' d_exp sz';
               oldsz
            end
            else
@@ -1993,14 +1993,14 @@ let makeGlobalVarinfo (isadef: bool) (vi: varinfo) : varinfo * bool =
         vi.vname
     in
     if debug then
-      ignore (E.log "makeGlobalVarinfo isadef=%b vi.vname=%s (lookup = %s)\n"
-                isadef vi.vname lookupname);
+      E.log "makeGlobalVarinfo isadef=%b vi.vname=%s (lookup = %s)\n"
+                isadef vi.vname lookupname;
 
     (* This may throw an exception Not_found *)
     let oldvi, oldloc = lookupGlobalVar lookupname in
     if debug then
-      ignore (E.log "  %s already in the env at loc %a\n"
-                vi.vname d_loc oldloc);
+      E.log "  %s already in the env at loc %a\n"
+                vi.vname d_loc oldloc;
 
     (* New-style extern inline handling: the real definition replaces the extern
        inline one *)
@@ -2024,9 +2024,9 @@ let makeGlobalVarinfo (isadef: bool) (vi: varinfo) : varinfo * bool =
 
       | _ ->
 	  if vi.vstorage != oldvi.vstorage then
-            ignore (warn
+            warn
 		      "Inconsistent storage specification for %s. Previous declaration: %a"
-		      vi.vname d_loc oldloc);
+		      vi.vname d_loc oldloc;
           vi.vstorage
     in
     oldvi.vinline <- oldvi.vinline || vi.vinline;
@@ -2045,8 +2045,8 @@ let makeGlobalVarinfo (isadef: bool) (vi: varinfo) : varinfo * bool =
              (if isadef then CombineFundef else CombineOther)
              oldvi.vtype vi.vtype;
       with Failure reason ->
-        ignore (E.log "old type = %a\n" d_plaintype oldvi.vtype);
-        ignore (E.log "new type = %a\n" d_plaintype vi.vtype);
+        E.log "old type = %a\n" d_plaintype oldvi.vtype;
+        E.log "new type = %a\n" d_plaintype vi.vtype;
         E.s (error "Declaration of %s does not match previous declaration from %a (%s)."
                vi.vname d_loc oldloc reason)
     end;
@@ -2059,7 +2059,7 @@ let makeGlobalVarinfo (isadef: bool) (vi: varinfo) : varinfo * bool =
 
   with Not_found -> begin (* A new one.  *)
     if debug then
-      ignore (E.log "  %s not in the env already\n" vi.vname);
+      E.log "  %s not in the env already\n" vi.vname;
     (* Announce the name to the alpha conversion table. This will not
        actually change the name of the vi. See the definition of
        alphaConvertVarAndAddToEnv *)
@@ -2102,8 +2102,8 @@ let conditionalConversion (t2: typ) (t3: typ) (e2: exp option) (e3:exp) : typ =
           let q = cabsAddAttributes q2 q3 in
           TPtr (cabsTypeAddAttributes q b, [])
         with Failure msg -> begin
-          ignore (warn "A.QUESTION: %a does not match %a (%s)"
-                    d_type (unrollType t2) d_type (unrollType t3) msg);
+          warn "A.QUESTION: %a does not match %a (%s)"
+                    d_type (unrollType t2) d_type (unrollType t3) msg;
           t2 (* Just pick one *)
         end
     end
@@ -2313,7 +2313,7 @@ and normalSubobj (so: subobj) : unit =
         (* The array is over *)
   | InArray (parOff, bt, leno, current) :: rest ->
       if leno = !current then begin (* The array is over *)
-        if debugInit then ignore (E.log "Past the end of array\n");
+        if debugInit then E.log "Past the end of array\n";
         so.stack <- rest;
         advanceSubobj so
       end else begin
@@ -2324,7 +2324,7 @@ and normalSubobj (so: subobj) : unit =
         (* The fields are over *)
   | InComp (parOff, comp, nextflds) :: rest ->
       if nextflds == [] then begin (* No more fields here *)
-        if debugInit then ignore (E.log "Past the end of structure\n");
+        if debugInit then E.log "Past the end of structure\n";
         so.stack <- rest;
         advanceSubobj so
       end else begin
@@ -2337,10 +2337,10 @@ and normalSubobj (so: subobj) : unit =
 and advanceSubobj (so: subobj) : unit =
   if so.eof then E.s (bug "advanceSubobj past end");
   match so.stack with
-  | [] -> if debugInit then ignore (E.log "Setting eof to true\n");
+  | [] -> if debugInit then E.log "Setting eof to true\n";
           so.eof <- true
   | InArray (parOff, bt, leno, current) :: rest ->
-      if debugInit then ignore (E.log "  Advancing to [%d]\n" (!current + 1));
+      if debugInit then E.log "  Advancing to [%d]\n" (!current + 1);
       (* so.stack <- InArray (parOff, bt, leno, current + 1) :: rest; *)
       incr current;
       normalSubobj so
@@ -2348,7 +2348,7 @@ and advanceSubobj (so: subobj) : unit =
         (* The fields are over *)
   | InComp (parOff, comp, nextflds) :: rest ->
       if debugInit then
-        ignore (E.log "Advancing past .%s\n" (List.hd nextflds).fname);
+        E.log "Advancing past .%s\n" (List.hd nextflds).fname;
       let flds' = try List.tl nextflds with _ -> E.s (bug "advanceSubobj") in
       so.stack <- InComp(parOff, comp, flds') :: rest;
       normalSubobj so
@@ -2852,7 +2852,7 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
           | _ -> t
         in
 (*
-        ignore (E.log "typeof(%a) = %a\n" d_exp e' d_plaintype t');
+        E.log "typeof(%a) = %a\n" d_exp e' d_plaintype t';
 *)
         !typeForTypeof t'
 
@@ -2906,12 +2906,12 @@ and makeVarInfoCabs
     doType AttrName
       bt (A.PARENTYPE(attrs, ndt, a)) in
   if inline && not (isFunctionType vtype) then
-    ignore (error "inline for a non-function: %s" n);
+    error "inline for a non-function: %s" n;
   let t =
     if not isglobal && not isformal && not (sto = Static) then begin
       (* Sometimes we call this on the formal argument of a function with no
          arguments. Don't call stripConstLocalType in that case *)
-(*      ignore (E.log "stripConstLocalType(%a) for %s\n" d_type vtype n); *)
+(*      E.log "stripConstLocalType(%a) for %s\n" d_type vtype n; *)
       stripConstLocalType vtype
     end else
       vtype
@@ -2924,7 +2924,7 @@ and makeVarInfoCabs
   vi.vdecl <- ldecl;
 
   if false then
-    ignore (E.log "Created varinfo %s : %a\n" vi.vname d_type vi.vtype);
+    E.log "Created varinfo %s : %a\n" vi.vname d_type vi.vtype;
 
   vi
 
@@ -3030,7 +3030,7 @@ and doAttr (a: A.attribute) : attribute list =
         | A.INDEX(aa1, aa2) -> AIndex(ae aa1, ae aa2)
         | A.QUESTION(aa1, aa2, aa3) -> AQuestion(ae aa1, ae aa2, ae aa3)
         | _ ->
-            ignore (E.log "Invalid expression in attribute: ");
+            E.log "Invalid expression in attribute: ";
             withCprint Cprint.print_expression a;
             E.s (error "cabs2cil: invalid expression")
 
@@ -3101,11 +3101,11 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
         let a2' = doAttributes a2 in
         let a2n, a2f, a2t = partitionAttributes ~default:nameortype a2' in
 (*
-        ignore (E.log "doType: %a @[a1n=%a@!a1f=%a@!a1t=%a@!a2n=%a@!a2f=%a@!a2t=%a@]@!" d_loc !currentLoc d_attrlist a1n d_attrlist a1f d_attrlist a1t d_attrlist a2n d_attrlist a2f d_attrlist a2t);
+        E.log "doType: %a @[a1n=%a@!a1f=%a@!a1t=%a@!a2n=%a@!a2f=%a@!a2t=%a@]@!" d_loc !currentLoc d_attrlist a1n d_attrlist a1f d_attrlist a1t d_attrlist a2n d_attrlist a2f d_attrlist a2t;
 *)
         let bt' = cabsTypeAddAttributes a1t bt in
 (*
-        ignore (E.log "bt' = %a\n" d_type bt');
+        E.log "bt' = %a\n" d_type bt';
 *)
         let bt'', a1fadded =
           match unrollType bt with
@@ -3133,15 +3133,15 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
                        (cabsTypeAddAttributes a1f tf), ap)
           | _ ->
               if a1f <> [] && not a1fadded then
-                ignore (warn "Invalid position for (prefix) function type attributes:%a"
-                       d_attrlist a1f);
+                warn "Invalid position for (prefix) function type attributes:%a"
+                       d_attrlist a1f;
               if a2f <> [] then
-                ignore (warn "Invalid position for (post) function type attributes:%a"
-                       d_attrlist a2f);
+                warn "Invalid position for (post) function type attributes:%a"
+                       d_attrlist a2f;
               restyp
         in
 (*
-           ignore (E.log "restyp' = %a\n" d_type restyp');
+           E.log "restyp' = %a\n" d_type restyp';
 *)
         (* Now add the name attributes and return *)
         restyp', cabsAddAttributes a1n (cabsAddAttributes a2n nattr)
@@ -3261,7 +3261,7 @@ and doType (nameortype: attributeClass) (* This is AttrName if we are doing
                   let la : attrparam = expToAttrParam l in
                   addAttribute (Attr("arraylen", [ la ])) a
                 with NotAnAttrParam _ -> begin
-                    ignore (warn "Cannot represent the length of array as an attribute");
+                    warn "Cannot represent the length of array as an attribute";
 
                       a (* Leave unchanged *)
                 end
@@ -3440,11 +3440,11 @@ and makeCompType (isstruct: bool)
       for A *)
     let fieldsSig fs = Util.list_map (fun f -> typeSig f.ftype) fs in
     if not (Util.equals (fieldsSig comp.cfields) (fieldsSig flds)) then
-      ignore (error "%s seems to be multiply defined" (compFullName comp))
+      error "%s seems to be multiply defined" (compFullName comp)
   end else
     comp.cfields <- flds;
 
-(*  ignore (E.log "makeComp: %s: %a\n" comp.cname d_attrlist a); *)
+(*  E.log "makeComp: %s: %a\n" comp.cname d_attrlist a; *)
   comp.cattr <- a;
   let res = TComp (comp, []) in
   (* This compinfo is defined, even if there are no fields *)
@@ -3550,8 +3550,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
     | AExp _ ->
         let (e', t') = processArrayFun e t in
 (*
-        ignore (E.log "finishExp: e'=%a, t'=%a\n"
-           d_exp e' d_type t');
+        E.log "finishExp: e'=%a, t'=%a\n"
+           d_exp e' d_type t';
 *)
         (SynthetizeLoc.doChunkTail se, e', t')
 
@@ -3564,7 +3564,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             let (e', t') = processArrayFun e t in
             let (t'', e'') = castTo ~kind:Implicit t' lvt e' in (* C11 6.5.16.1.2 *)
 (*
-            ignore (E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'');
+            E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'';
 *)
             (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
     end
@@ -3660,7 +3660,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
     end
     | A.UNARY (A.MEMOF, e) ->
         if asconst then
-          ignore (warn "MEMOF in constant");
+          warn "MEMOF in constant";
         let (se, e', t) = doExp false e (AExp None) in
         let tresult =
           match unrollType t with
@@ -3697,7 +3697,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
        (* e->str = * (e + off(str)) *)
     | A.MEMBEROFPTR (e, str) ->
         if asconst then
-          ignore (warn "MEMBEROFPTR in constant");
+          warn "MEMBEROFPTR in constant";
         let (se, e', t') = doExp false e (AExp None) in
         let pointedt =
           match unrollType t' with
@@ -3842,8 +3842,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                              Some str)))
                 (TFloat(kind,[]))
             with e -> begin
-              ignore (E.log "float_of_string %s (%s)\n" str
-                        (Printexc.to_string e));
+              E.log "float_of_string %s (%s)\n" str
+                        (Printexc.to_string e);
               E.hadErrors := true;
               let res = Const(CStr ("booo CONS_FLOAT", No_encoding)) in
               finishExp empty res (typeOf res)
@@ -3874,8 +3874,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                              Some str)))
                 (TFloat(kind,[]))
             with e -> begin
-              ignore (E.log "float_of_string_2 %s (%s)\n" baseint
-                        (Printexc.to_string e));
+              E.log "float_of_string_2 %s (%s)\n" baseint
+                        (Printexc.to_string e);
               E.hadErrors := true;
               let res = Const(CStr ("booo CONS_FLOAT", No_encoding)) in
               finishExp empty res (typeOf res)
@@ -3901,13 +3901,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         (* Do not convert arrays and functions into pointers. *)
         let (se, e', t) = doExp false e AExpLeaveArrayFun in
 (*
-        ignore (E.log "sizeof: %a e'=%a, t=%a\n"
-                  d_loc !currentLoc d_plainexp e' d_type t);
+        E.log "sizeof: %a e'=%a, t=%a\n"
+                  d_loc !currentLoc d_plainexp e' d_type t;
 *)
         (* !!!! The book says that the expression is not evaluated, so we
              drop the potential side-effects
         if isNotEmpty se then
-          ignore (warn "Warning: Dropping side-effect in EXPR_SIZEOF");
+          warn "Warning: Dropping side-effect in EXPR_SIZEOF";
 *)
         let size =
           match e' with                 (* If we are taking the sizeof an
@@ -3973,7 +3973,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         (* !!!! The book says that the expression is not evaluated, so we
              drop the potential side-effects
         if isNotEmpty se then
-          ignore (warn "Warning: Dropping side-effect in EXPR_ALIGNOF");
+          warn "Warning: Dropping side-effect in EXPR_ALIGNOF";
 *)
         let e'' =
           match e' with                 (* If we are taking the alignof an
@@ -4128,8 +4128,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.CONSTANT (A.CONST_STRING _) | A.CONSTANT (A.CONST_WSTRING _) |
            A.CAST (_, A.COMPOUND_INIT _)) -> begin
             let (se, e', t) = doExp false e (AExp None) in
-            (* ignore (E.log "ADDROF on %a : %a\n" d_plainexp e'
-                      d_plaintype t); *)
+            (* E.log "ADDROF on %a : %a\n" d_plainexp e'
+                      d_plaintype t; *)
             match e' with
              ( Lval x | CastE(_, _, Lval x)) ->
                finishExp se (mkAddrOfAndMark x) (TPtr(t, []))
@@ -4171,7 +4171,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.CAST _ (* A GCC extension *)) -> begin
              let uop' = if uop = A.PREINCR then PlusA else MinusA in
              if asconst then
-               ignore (warn "PREINCR or PREDECR in constant");
+               warn "PREINCR or PREDECR in constant";
              let (se, e', t) = doExp false e (AExp None) in
              let lv =
                match e' with
@@ -4206,7 +4206,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
            A.CAST _ (* A GCC extension *) ) -> begin
              if asconst then
-               ignore (warn "POSTINCR or POSTDECR in constant");
+               warn "POSTINCR or POSTDECR in constant";
              (* If we do not drop the result then we must save the value *)
              let uop' = if uop = A.POSINCR then PlusA else MinusA in
              let (se, e', t) = doExp false e (AExp None) in
@@ -4259,7 +4259,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         | A.PAREN e1 -> doExp asconst (A.BINARY(A.ASSIGN,e1,e2)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ ) -> begin
-             if asconst then ignore (warn "ASSIGN in constant");
+             if asconst then warn "ASSIGN in constant";
              let (se1, e1', lvt) = doExp false e1 (AExp None) in
              let lv =
                match e1' with
@@ -4320,7 +4320,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
            A.INDEX _ | A.MEMBEROF _ | A.MEMBEROFPTR _ |
            A.CAST _ (* GCC extension *) ) -> begin
              if asconst then
-               ignore (warn "op_ASSIGN in constant");
+               warn "op_ASSIGN in constant";
              let bop' = match bop with
                A.ADD_ASSIGN -> PlusA
              | A.SUB_ASSIGN -> MinusA
@@ -4405,7 +4405,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
       end
 
     | A.CALL(f, args) ->
-        if asconst then ignore (warnOpt "CALL in constant");
+        if asconst then warnOpt "CALL in constant";
         let (sf, f', ft') =
           match f with                  (* Treat the VARIABLE case separate
                                            because we might be calling a
@@ -4419,7 +4419,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                                                    finishExp. Simulate what =
                                                    AExp None  *)
               with Not_found -> begin
-                ignore (warnOpt "Calling function %s without prototype." n);
+                warnOpt "Calling function %s without prototype." n;
                 let ftype = TFun(intType, None, false,
                                  [Attr("missingproto",[])]) in
                 (* Add a prototype to the environment *)
@@ -4502,7 +4502,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           function
             | ([], []) -> ([], [])
             | args, [] ->
-              if not isSpecialBuiltin then ignore (warnOpt "Too few arguments in call to %a." d_exp f');
+              if not isSpecialBuiltin then warnOpt "Too few arguments in call to %a." d_exp f';
               ([], [])
             | ((_, at, _) :: atypes, a :: args) ->
               let (ss, args') = loopArgs (atypes, args) in
@@ -4515,7 +4515,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (sa :: ss, a'' :: args')
             | ([], args) -> (* No more types *)
               (* Do not give a warning for functions without a prototype*)
-              if not isvar && argTypes != None && not isSpecialBuiltin then ignore (warnOpt "Too many arguments in call to %a" d_exp f');
+              if not isvar && argTypes != None && not isSpecialBuiltin then warnOpt "Too many arguments in call to %a" d_exp f';
               let rec loop = function
                 | [] -> ([], [])
                 | a :: args ->
@@ -4586,7 +4586,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         (* the first pointer to a function determines how many arguments all functions take *)
                         let numArgs = List.length (argsToList args) in
                         if numArgs = 0 then
-                          ignore (warn "Invalid call to %s" fv.vname)
+                          warn "Invalid call to %s" fv.vname
                         else
                           let rec lastn n list acc =
                             if n = 0 then
@@ -4627,9 +4627,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                               resType' := typeOfRealAndImagComponents r
                             else
                               resType' := r
-                      | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                      | _ -> warn "Invalid call to %s" fv.vname
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                  | _ -> warn "Invalid call to %s" fv.vname
                 else
                   begin
                     match !pargs  with
@@ -4637,9 +4637,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       begin
                         match typeOf ptr with
                         | TPtr (vtype, _) -> resType' := vtype
-                        | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                        | _ -> warn "Invalid call to %s" fv.vname
                       end
-                    | _ -> ignore (warn "Invalid call to %s" fv.vname)
+                    | _ -> warn "Invalid call to %s" fv.vname
                   end
               (* Builtins for va_arg functions *)
               else if fv.vname = "__builtin_va_arg" then
@@ -4656,7 +4656,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pwhat := (ASet (destlv, destlvtyp));
                       pis__builtin_va_arg := true;
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname);
+                  | _ -> warn "Invalid call to %s" fv.vname;
                 end
               else if fv.vname = "__builtin_stdarg_start" || fv.vname = "__builtin_va_start" then
                 begin
@@ -4668,13 +4668,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         | Lval (Var lastv, NoOffset) -> lastv.vname = getNameLastFormal ()
                         | _ -> false
                       in
-                      if not isOk then ignore (warn "The second argument in call to %s should be the last formal argument" fv.vname);
+                      if not isOk then warn "The second argument in call to %s should be the last formal argument" fv.vname;
                       (* Check that "lastv" is indeed the last variable in the
                         prototype and then drop it *)
                       pargs := [ marker ]
                     end
                   | _ ->
-                    ignore (warn "Invalid call to %s" fv.vname);
+                    warn "Invalid call to %s" fv.vname;
 
                     (* We have to turn uses of __builtin_varargs_start into uses
                       of __builtin_stdarg_start (because we have dropped the
@@ -4698,10 +4698,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         | Lval (Var lastv, NoOffset) -> lastv.vname = getNameLastFormal ()
                         | _ -> false
                       in
-                      if not isOk then ignore (warn "The argument in call to %s should be the last formal argument" fv.vname);
+                      if not isOk then warn "The argument in call to %s should be the last formal argument" fv.vname;
                       pargs := [ ]
                     end
-                  | _ -> ignore (warn "Invalid call to %s" fv.vname);
+                  | _ -> warn "Invalid call to %s" fv.vname;
                 end
               else if fv.vname = "__builtin_va_arg_pack" then
                 begin
@@ -4711,7 +4711,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pres := SizeOfE !pf;
                       prestype := !typeOfSizeOf
                     end
-                  | _ -> ignore (warn "Invalid call to builtin_va_arg_pack"));
+                  | _ -> warn "Invalid call to builtin_va_arg_pack");
                end
               (* More weird builtins *)
               else if fv.vname = "__builtin_object_size" then
@@ -4730,10 +4730,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                               pres := kinteger !kindOfSizeOf 0;
                               prestype := !typeOfSizeOf
                       | _ ->
-                              ignore (warn "Invalid call to builtin_object_size")
+                              warn "Invalid call to builtin_object_size"
                     end
                   | _ ->
-                      ignore (warn "Invalid call to builtin_object_size"));
+                      warn "Invalid call to builtin_object_size");
                   (* Drop the side-effects *)
                   prechunk := (fun _ -> empty);
                 end
@@ -4755,7 +4755,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         prestype := intType
                     end
                   | _ ->
-                      ignore (warn "Invalid call to builtin_constant_p");
+                      warn "Invalid call to builtin_constant_p";
                 end
               else if fv.vname = "__builtin_choose_expr" then
                 begin
@@ -4779,9 +4779,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                             pres := e1;
                             prestype := typeOf e1
                         end
-                      | _ -> ignore (warn "builtin_choose_expr expects a constant first argument")
+                      | _ -> warn "builtin_choose_expr expects a constant first argument"
                     end
-                  | _ -> ignore (warn "Invalid call to builtin_choose_expr"));
+                  | _ -> warn "Invalid call to builtin_choose_expr");
                 end
               else if fv.vname = "__builtin_types_compatible_p" then
                 begin
@@ -4801,7 +4801,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                         else
                           pres := integer 0;
                           prestype := intType
-                  | _ -> ignore (warn "Invalid call to builtin_types_compatible_p");
+                  | _ -> warn "Invalid call to builtin_types_compatible_p";
                 end
               else if fv.vname = "__builtin_clzll" && asconst && isEmpty (!prechunk ()) then
                 begin
@@ -4817,7 +4817,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                           prestype := intType
                       | _ -> ()
                     end
-                  | _ -> ignore (warn "Invalid call to __builtin_clzll");
+                  | _ -> warn "Invalid call to __builtin_clzll";
                 end
               else if fv.vname = "__builtin_bswap16" && asconst && isEmpty (!prechunk ()) then (* to support pure switch cases in Linux kernel *)
                 begin
@@ -4836,7 +4836,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       pres := makeCastT ~kind:Internal ~e ~oldt:ipt ~newt:!prestype (* force promoted int back to uint16 *)
                     end
                   | _ ->
-                    ignore (warn "Invalid call to builtin_bswap16");
+                    warn "Invalid call to builtin_bswap16";
                 end
             end
           | _ -> ()
@@ -4889,7 +4889,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
     | A.COMMA el ->
         if asconst then
-          ignore (warn "COMMA in constant");
+          warn "COMMA in constant";
         let rec loop sofar = function
             [e] ->
               let (se, e', t') = doExp false e what in (* Pass on the action *)
@@ -4907,7 +4907,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
     | A.QUESTION (e1,e2,e3) when what = ADrop ->
         if asconst then
-          ignore (warn "QUESTION with ADrop in constant");
+          warn "QUESTION with ADrop in constant";
         let (se3,_,_) = doExp false e3 ADrop in
         let se2 =
           match e2 with
@@ -5140,7 +5140,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         end
 
   with e when continueOnError -> begin
-    (*ignore (E.log "error in doExp (%s)" (Printexc.to_string e));*)
+    (*E.log "error in doExp (%s)" (Printexc.to_string e);*)
     E.hadErrors := true;
     (s2c (dStmt (dprintf "booo_exp(%t)" d_thisloc) !currentLoc),
      integer 0, intType)
@@ -5223,19 +5223,19 @@ and doBinOp (bop: binop) (e1: exp) (t1: typ) (e2: exp) (t2: typ) : typ * exp =
       pointerComparison (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t2) t2 e2 t2
 
   | (Eq|Ne) when isVariadicListType t1 && isZero e2 ->
-      ignore (warnOpt "Comparison of va_list and zero");
+      warnOpt "Comparison of va_list and zero";
       pointerComparison e1 t1 (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t1) t1
   | (Eq|Ne) when isVariadicListType t2 && isZero e1 ->
-      ignore (warnOpt "Comparison of zero and va_list");
+      warnOpt "Comparison of zero and va_list";
       pointerComparison (makeCastT ~kind:PointerConversion ~e:zero ~oldt:!upointType ~newt:t2) t2 e2 t2
 
   | (Eq|Ne|Le|Lt|Ge|Gt) when isPointerType t1 && isArithmeticType t2 ->
-      ignore (warnOpt "Comparison of pointer and non-pointer");
+      warnOpt "Comparison of pointer and non-pointer";
       (* Cast both values to upointType *)
       doBinOp bop (makeCastT ~kind:PointerConversion ~e:e1 ~oldt:t1 ~newt:!upointType) !upointType
                   (makeCastT ~kind:PointerConversion ~e:e2 ~oldt:t2 ~newt:!upointType) !upointType
   | (Eq|Ne|Le|Lt|Ge|Gt) when isArithmeticType t1 && isPointerType t2 ->
-      ignore (warnOpt "Comparison of pointer and non-pointer");
+      warnOpt "Comparison of pointer and non-pointer";
       (* Cast both values to upointType *)
       doBinOp bop (makeCastT ~kind:PointerConversion ~e:e1 ~oldt:t1 ~newt:!upointType) !upointType
                   (makeCastT ~kind:PointerConversion ~e:e2 ~oldt:t2 ~newt:!upointType) !upointType
@@ -5381,11 +5381,11 @@ and doInitializer
   (* Setup the pre-initializer *)
   let topPreInit = ref NoInitPre in
   if debugInit then
-    ignore (E.log "\nStarting a new initializer for %s : %a\n"
-              vi.vname d_type vi.vtype);
+    E.log "\nStarting a new initializer for %s : %a\n"
+              vi.vname d_type vi.vtype;
   let topSetupInit (o: offset) (e: exp) =
     if debugInit then
-      ignore (E.log " set %a := %a\n"  d_lval (Var vi, o) d_exp e);
+      E.log " set %a := %a\n"  d_lval (Var vi, o) d_exp e;
     let newinit = setOneInit !topPreInit o e in
     if newinit != !topPreInit then topPreInit := newinit
   in
@@ -5394,17 +5394,17 @@ and doInitializer
     doInit (vi.vglob || vi.vstorage = Static) topSetupInit so empty [ (A.NEXT_INIT, inite) ]
   in
   if restl <> [] then
-    ignore (warn "Ignoring some initializers");
+    warn "Ignoring some initializers";
   (* sm: we used to do array-size fixups here, but they only worked
      for toplevel array types; now, collectInitializer does the job,
      including for nested array types *)
   let typ' = unrollType vi.vtype in
   if debugInit then
-    ignore (E.log "Collecting the initializer for %s\n" vi.vname);
+    E.log "Collecting the initializer for %s\n" vi.vname;
   let (init, typ'') = collectInitializer false (vi.vglob || vi.vstorage = Static) !topPreInit typ' in
   if debugInit then
-    ignore (E.log "Finished the initializer for %s\n  init=%a\n  typ=%a\n  acc=%a\n"
-           vi.vname d_init init d_type typ' d_chunk acc);
+    E.log "Finished the initializer for %s\n  init=%a\n  typ=%a\n  acc=%a\n"
+           vi.vname d_init init d_type typ' d_chunk acc;
   acc, init, typ''
 
 
@@ -5451,15 +5451,15 @@ and doInit
   let allinitl = initl2 in
 
   if debugInit then begin
-    ignore (E.log "doInit for %t %s (current %a). Looking at: " whoami
+    E.log "doInit for %t %s (current %a). Looking at: " whoami
               (if so.eof then "(eof)" else "")
-              d_lval (Var so.host, so.curOff));
+              d_lval (Var so.host, so.curOff);
     (match allinitl with
-      [] -> ignore (E.log "[]")
+      [] -> E.log "[]"
     | (what, ie) :: _ ->
         withCprint
           Cprint.print_init_expression (A.COMPOUND_INIT [(what, ie)]));
-    ignore (E.log "\n");
+    E.log "\n";
   end;
   match unrollType so.soTyp, allinitl with
     _, [] -> acc, [] (* No more initializers return *)
@@ -5510,7 +5510,7 @@ and doInit
       normalSubobj so';
       let acc', initl' = doInit isconst setone so' acc charinits in
       if initl' <> [] then
-        ignore (warn "Too many initializers for character array %t" whoami);
+        warn "Too many initializers for character array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5580,7 +5580,7 @@ and doInit
         (* sm: see above regarding ISO 6.7.8 para 14, which is not implemented
            for wchar_t because, as far as I can tell, we don't even put in
            the automatic NUL (!) *)
-        ignore (warn "Too many initializers for wchar_t array %t" whoami);
+        warn "Too many initializers for wchar_t array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5621,8 +5621,8 @@ and doInit
   | _, (A.NEXT_INIT, A.SINGLE_INIT oneinit) :: restil ->
       let se, oneinit', t' = doExp isconst oneinit (AExp(Some so.soTyp)) in
 (*
-      ignore (E.log "oneinit'=%a, t'=%a, so.soTyp=%a\n"
-           d_exp oneinit' d_type t' d_type so.soTyp);
+      E.log "oneinit'=%a, t'=%a, so.soTyp=%a\n"
+           d_exp oneinit' d_type t' d_type so.soTyp;
 *)
       setone so.soOff (if !insertImplicitCasts then
                           makeCastT ~kind:Implicit ~e:oneinit' ~oldt:t' ~newt:so.soTyp (* C11 6.7.9.11 *)
@@ -5643,7 +5643,7 @@ and doInit
       normalSubobj so';
       let acc', initl' = doInit isconst setone so' acc initl in
       if initl' <> [] then
-        ignore (warn "Too many initializers for array %t" whoami);
+        warn "Too many initializers for array %t" whoami;
       (* Advance past the array *)
       advanceSubobj so;
       (* Continue *)
@@ -5674,7 +5674,7 @@ and doInit
       else
         (* If this is a GNU extension with field-to-union cast find the field *)
         let fi = findField ci.cfields in
-        let _ = ignore (E.log "REDO" ) in
+        let _ = E.log "REDO" in
         (* Change the designator and redo *)
         doInit isconst setone so acc [(A.INFIELD_INIT (fi.fname, A.NEXT_INIT),
                                        A.SINGLE_INIT oneinit)]
@@ -5699,7 +5699,7 @@ and doInit
       normalSubobj so';
       let acc', initl'' = doInit isconst setone so' acc initl' in
       if initl'' <> [] then
-        ignore (warn "Too many initializers for structure");
+        warn "Too many initializers for structure";
       (* Advance past the structure *)
       advanceSubobj so;
       (* Continue *)
@@ -5847,7 +5847,7 @@ and createGlobal (specs : (typ * storage * bool * A.attribute list))
                  (((n,ndt,a,cloc), inite) : A.init_name) : varinfo =
   try
     if debugGlobal then
-      ignore (E.log "createGlobal: %s\n" n);
+      E.log "createGlobal: %s\n" n;
             (* Make a first version of the varinfo *)
     let vi = makeVarInfoCabs ~isformal:false
                              ~isglobal:true (convLoc cloc) specs (n,ndt,a) in
@@ -5866,8 +5866,8 @@ and createGlobal (specs : (typ * storage * bool * A.attribute list))
     end;
     let vi, alreadyInEnv = makeGlobalVarinfo (inite != A.NO_INIT) vi in
 (*
-    ignore (E.log "createGlobal %a: %s type=%a\n"
-       d_loc (convLoc cloc) vi.vname d_plaintype vi.vtype);
+    E.log "createGlobal %a: %s type=%a\n"
+       d_loc (convLoc cloc) vi.vname d_plaintype vi.vtype;
 *)
             (* Do the initializer and complete the array type if necessary *)
     let init : init option =
@@ -5892,13 +5892,13 @@ and createGlobal (specs : (typ * storage * bool * A.attribute list))
                vi.vname d_loc oldloc);
       end;
       if debugGlobal then
-        ignore (E.log " global %s was already defined\n" vi.vname);
+        E.log " global %s was already defined\n" vi.vname;
       (* Do not declare it again *)
       vi
     with Not_found -> begin
       (* Not already defined *)
       if debugGlobal then
-        ignore (E.log " first definition for %s\n" vi.vname);
+        E.log " first definition for %s\n" vi.vname;
       if init != None then begin
         (* weimer: Sat Dec  8 17:43:34  2001
            MSVC NT Kernel headers include this lovely line:
@@ -5935,24 +5935,24 @@ and createGlobal (specs : (typ * storage * bool * A.attribute list))
           vi
         end else begin
           if debugGlobal then
-            ignore (E.log " already in env %s\n" vi.vname);
+            E.log " already in env %s\n" vi.vname;
           vi
         end
       end
     end
   with e when continueOnError -> begin
-    ignore (E.log "error in createGlobal(%s: %a): %s" n
+    E.log "error in createGlobal(%s: %a): %s" n
               d_loc !currentLoc
-              (Printexc.to_string e));
+              (Printexc.to_string e);
     cabsPushGlobal (dGlobal (dprintf "booo - error in global %s (%t)"
                            n d_thisloc) !currentLoc);
     dummyFunDec.svar
   end
 (*
-          ignore (E.log "Env after processing global %s is:@!%t@!"
-                    n docEnv);
-          ignore (E.log "Alpha after processing global %s is:@!%t@!"
-                    n docAlphaTable)
+          E.log "Env after processing global %s is:@!%t@!"
+                    n docEnv;
+          E.log "Alpha after processing global %s is:@!%t@!"
+                    n docAlphaTable
 *)
 and createAutoLocal ((((n, ndt, a, cloc) : A.name), (inite: A.init_expression)) as name):chunk =
   let rec isProto (dt: decl_type) : bool =
@@ -6002,7 +6002,7 @@ and createLocal ?allow_var_decl:(allow_var_decl=true) ((_, sto, _, _) as specs)
 
   | _ when sto = Static && !makeStaticGlobal ->
       if debugGlobal then
-        ignore (E.log "createGlobal (local static): %s\n" n);
+        E.log "createGlobal (local static): %s\n" n;
 
 
       (* Now alpha convert it to make sure that it does not conflict with
@@ -6177,9 +6177,9 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
               (*  E.log "%s is not aliased\n" name *)
            | [Attr("alias", [AStr othername])] ->
                if not (isFunctionType vtype) then begin
-                 ignore (warn
+                 warn
                    "%a: CIL only supports attribute((alias)) for functions.\n"
-                   d_loc !currentLoc);
+                   d_loc !currentLoc;
                  ignore (createGlobal spec_res name)
                end else
                  doAliasFun vtype n othername (s, (n,ndt,a,l)) loc
@@ -6193,8 +6193,8 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
       in
       let res = List.fold_left doOneDeclarator empty nl in
 (*
-      ignore (E.log "after doDecl %a: res=%a\n"
-           d_loc !currentLoc d_chunk res);
+      E.log "after doDecl %a: res=%a\n"
+           d_loc !currentLoc d_chunk res;
 *)
       (* First transformed assign instruction from declaration initializer has non-synthetic statement location.
          All following locations are synthetic. *)
@@ -6246,7 +6246,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
        if othervi.vname = n then
          (* The previous entry in the env is also an extern inline version
             of n. *)
-         ignore (warn "Duplicate extern inline definition for %s ignored" n)
+         warn "Duplicate extern inline definition for %s ignored" n
        else begin
          (* Otherwise, the previous entry is an ordinary function that
             happens to be named __extinline.  Renaming n to n__extinline
@@ -6263,7 +6263,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
     begin
       let funloc = convLoc (joinLoc loc1 loc2) in (* TODO: do in parser and include RBRACE end *)
       let endloc = convLoc (joinLoc loc2 loc2) in (* TODO: what to do about range of inserted Return? *)
-(*      ignore (E.log "Definition of %s at %a\n" n d_loc funloc); *)
+(*      E.log "Definition of %s at %a\n" n d_loc funloc; *)
       currentLoc := funloc; (* isglobal by guard *)
       currentExpLoc := funloc; (* TODO: location just for declaration *)
       E.withContext
@@ -6373,9 +6373,9 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
 
 
 (*
-            ignore (E.log "makefunvar:%s@! type=%a@! vattr=%a@!"
+            E.log "makefunvar:%s@! type=%a@! vattr=%a@!"
                         n d_type thisFunctionVI.vtype
-                        d_attrlist thisFunctionVI.vattr);
+                        d_attrlist thisFunctionVI.vattr;
 *)
 
             (* makeGlobalVarinfo might have changed the type of the function
@@ -6427,7 +6427,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                                                          f.vattr)) formals),
                                isvararg, funta) in
               (*
-              ignore (E.log "Funtype of %s: %a\n" n' d_type ftype);
+              E.log "Funtype of %s: %a\n" n' d_type ftype;
               *)
               (* Now fix the names of the formals in the type of the function
                 as well *)
@@ -6509,12 +6509,12 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
 
 
 (*
-              ignore (E.log "endFunction %s at %t:@! sformals=%a@!  slocals=%a@!"
+              E.log "endFunction %s at %t:@! sformals=%a@!  slocals=%a@!"
               !currentFunctionFDEC.svar.vname d_thisloc
               (docList ~sep:(chr ',') (fun v -> text v.vname))
               !currentFunctionFDEC.sformals
               (docList ~sep:(chr ',') (fun v -> text v.vname))
-              !currentFunctionFDEC.slocals);
+              !currentFunctionFDEC.slocals;
 *)
 
             let rec dropFormals formals locals =
@@ -6604,7 +6604,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                                       s.labels)
                                    targets) then begin
 (*
-                      ignore (E.log "Switch falls through because no default");
+                      E.log "Switch falls through because no default";
 
 *)                      true (* We fall through because there is no default *)
                    end else begin
@@ -6623,13 +6623,13 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                 | s :: rest ->
                     if stmtFallsThrough s then begin
 (*
-                        ignore (E.log "Stmt %a falls through\n" d_stmt s);
+                        E.log "Stmt %a falls through\n" d_stmt s;
 *)
                         fall rest
                     end else begin
 (*
-                        ignore (E.log "Stmt %a DOES NOT fall through\n"
-                                      d_stmt s);
+                        E.log "Stmt %a DOES NOT fall through\n"
+                                      d_stmt s;
 *)
                       (* If we are not falling thorough then maybe there
                         are labels who are *)
@@ -6640,15 +6640,15 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                     (* We have a label, perhaps we can jump here *)
                   | s :: rest when s.labels <> [] ->
 (*
-                     ignore (E.log "invoking fall %a: %a\n"
-                                      d_loc !currentLoc d_stmt s);
+                     E.log "invoking fall %a: %a\n"
+                                      d_loc !currentLoc d_stmt s;
 *)
                      fall (s :: rest)
                   | _ :: rest -> labels rest
               in
               let res = fall b.bstmts in
 (*
-              ignore (E.log "blockFallsThrough=%b %a\n" res d_block b);
+              E.log "blockFallsThrough=%b %a\n" res d_block b;
 *)
               res
             (* will we leave this statement or block with a break command? *)
@@ -6670,10 +6670,10 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                 match unrollType !currentReturnType with
                   TVoid _ -> None
                 | (TInt _ | TEnum _ | TFloat _ | TPtr _) as rt ->
-                    ignore (warnOpt "Body of function %s falls-through. Adding a return statement"  !currentFunctionFDEC.svar.vname);
+                    warnOpt "Body of function %s falls-through. Adding a return statement"  !currentFunctionFDEC.svar.vname;
                     Some (makeCastT ~kind:Implicit ~e:zero ~oldt:intType ~newt:rt) (* C11 6.8.6.4.3 *)
                 | _ ->
-                    ignore (warn "Body of function %s falls-through and cannot find an appropriate return value" !currentFunctionFDEC.svar.vname);
+                    warn "Body of function %s falls-through and cannot find an appropriate return value" !currentFunctionFDEC.svar.vname;
                     None
               in
               if
@@ -6689,13 +6689,13 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                   @ [mkStmt (Return(retval, endloc, locUnknown))]
             end;
 
-            (* ignore (E.log "The env after finishing the body of %s:\n%t\n"
-                        n docEnv); *)
+            (* E.log "The env after finishing the body of %s:\n%t\n"
+                        n docEnv; *)
             cabsPushGlobal (GFun (!currentFunctionFDEC, funloc));
             empty
           with e when continueOnError -> begin
-            ignore (E.log "error in collectFunction %s: %s"
-                      n (Printexc.to_string e));
+            E.log "error in collectFunction %s: %s"
+                      n (Printexc.to_string e);
             cabsPushGlobal (GAsm("error in function " ^ n, !currentLoc));
             empty
           end)
@@ -6706,7 +6706,7 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
       if isglobal || isstmt then
         currentLoc := convLoc loc;
       if n <> "C" then
-        ignore (warn "Encountered linkage specification \"%s\"" n);
+        warn "Encountered linkage specification \"%s\"" n;
       if not isglobal then
         E.s (error "Encountered linkage specification in local scope");
       (* For now drop the linkage on the floor !!! *)
@@ -6760,15 +6760,15 @@ and doTypedef ((specs, nl): A.name_group) =
         addLocalToEnv (kindPlusName "type" n) (EnvTyp namedTyp);
         cabsPushGlobal (GType (ti, !currentLoc))
       with e -> begin
-        ignore (E.log "Error on A.TYPEDEF (%s)\n"
-                  (Printexc.to_string e));
+        E.log "Error on A.TYPEDEF (%s)\n"
+                  (Printexc.to_string e);
         cabsPushGlobal (GAsm ("booo_typedef:" ^ n, !currentLoc))
       end
     in
     List.iter createTypedef nl
   with e -> begin
-    ignore (E.log "Error on A.TYPEDEF (%s)\n"
-              (Printexc.to_string e));
+    E.log "Error on A.TYPEDEF (%s)\n"
+              (Printexc.to_string e);
     let fstname =
       match nl with
         [] -> "<missing name>"
@@ -6785,7 +6785,7 @@ and doOnlyTypedef (specs: A.spec_elem list) : unit =
     let restyp, nattr = doType AttrType bt (A.PARENTYPE(attrs,
                                                         A.JUSTBASE, [])) in
     if nattr <> [] then
-      ignore (warn "Ignoring identifier attribute");
+      warn "Ignoring identifier attribute";
            (* doSpec will register the type. *)
     match restyp with
       TComp(ci, al) ->
@@ -6793,11 +6793,11 @@ and doOnlyTypedef (specs: A.spec_elem list) : unit =
     | TEnum(ei, al) ->
           ei.eattr <- cabsAddAttributes ei.eattr al;
     | _ ->
-        ignore (warn "Ignoring un-named typedef that does not introduce a struct or enumeration type")
+        warn "Ignoring un-named typedef that does not introduce a struct or enumeration type"
 
   with e -> begin
-    ignore (E.log "Error on A.ONLYTYPEDEF (%s)\n"
-              (Printexc.to_string e));
+    E.log "Error on A.ONLYTYPEDEF (%s)\n"
+              (Printexc.to_string e);
     cabsPushGlobal (GAsm ("booo_typedef", !currentLoc))
   end
 
@@ -7024,7 +7024,7 @@ and doStatement (s : A.statement) : chunk =
         currentLoc := loc';
         currentExpLoc := eloc';
         if not (isVoidType !currentReturnType) then
-          ignore (warn "Return statement without a value in function returning %a" d_type !currentReturnType);
+          warn "Return statement without a value in function returning %a" d_type !currentReturnType;
         returnChunk None loc' eloc'
 
     | A.RETURN (e, loc, eloc) ->
@@ -7034,7 +7034,7 @@ and doStatement (s : A.statement) : chunk =
         currentExpLoc := eloc';
         (* Sometimes we return the result of a void function call *)
         if isVoidType !currentReturnType then begin
-          ignore (warnOpt "Return statement with a value in function returning void");
+          warnOpt "Return statement with a value in function returning void";
           let (se, _, _) = doExp false e ADrop in
           se @@ returnChunk None loc' eloc'
         end else begin
@@ -7154,7 +7154,7 @@ and doStatement (s : A.statement) : chunk =
     | A.DEFINITION d ->
         let s = doDecl false true d  in
 (*
-        ignore (E.log "Def at %a: %a\n" d_loc !currentLoc d_chunk s);
+        E.log "Def at %a: %a\n" d_loc !currentLoc d_chunk s;
 *)
         s
 
@@ -7211,7 +7211,7 @@ and doStatement (s : A.statement) : chunk =
         s2c (mkStmt (Asm {attr = attr'; template = tmpls'; outputs = outs'; inputs = ins'; clobbers = clobs'; gotos = gotos'; loc = loc'}))
 
   with e when continueOnError -> begin
-    (ignore (E.log "Error in doStatement (%s)\n" (Printexc.to_string e)));
+    (E.log "Error in doStatement (%s)\n" (Printexc.to_string e));
     E.hadErrors := true;
     consLabel "booo_statement" empty (convLoc (C.get_statementloc s)) false
   end
@@ -7253,7 +7253,7 @@ let convFile (f : A.file) : Cil.file =
   H.clear isomorphicStructs;
   annonCompFieldNameId := 0;
   if !E.verboseFlag || !Cilutil.printStages then
-    ignore (E.log "Converting CABS->CIL\n");
+    E.log "Converting CABS->CIL\n";
   (* Setup the built-ins, but do not add their prototypes to the file *)
   let setupBuiltin name (resTyp, argTypes, isva) =
     let v =
@@ -7321,7 +7321,7 @@ let convFile (f : A.file) : Cil.file =
   H.clear genv;
   IH.clear callTempVars;
 
-  if false then ignore (E.log "Cabs2cil converted %d globals\n" !globalidx);
+  if false then E.log "Cabs2cil converted %d globals\n" !globalidx;
   (* We are done *)
   { fileName = fname;
     globals  = !globals;
@@ -7349,7 +7349,7 @@ let convStandaloneExp ~genv:genv' ~env:env' (e : A.expression) : Cil.exp option 
   H.clear isomorphicStructs;
   annonCompFieldNameId := 0;
   if !E.verboseFlag || !Cilutil.printStages then
-    ignore (E.log "Converting CABS->CIL\n");
+    E.log "Converting CABS->CIL\n";
 
   H.iter (H.add genv) genv';
   H.iter (H.add env) env';

@@ -65,8 +65,8 @@ let eh_pretty () eh = line ++ seq ~sep:line ~doit:(fun (vid,e) ->
 (* the result must be the intersection of eh1 and eh2 *)
 (* exp IH.t -> exp IH.t -> exp IH.t *)
 let eh_combine eh1 eh2 =
-  if !debug then ignore(E.log "eh_combine: combining %a\n and\n %a\n"
-			  eh_pretty eh1 eh_pretty eh2);
+  if !debug then E.log "eh_combine: combining %a\n and\n %a\n"
+			  eh_pretty eh1 eh_pretty eh2;
   let eh' = IH.copy eh1 in (* eh' gets all of eh1 *)
   IH.iter (fun vid e1 ->
     try let e2l = IH.find_all eh2 vid in
@@ -78,8 +78,8 @@ let eh_combine eh1 eh2 =
     List.iter (fun e -> IH.add eh' vid e) e1l'
     with Not_found ->
       IH.remove_all eh' vid) eh1;
-  if !debug then ignore(E.log "with result %a\n"
-			  eh_pretty eh');
+  if !debug then E.log "with result %a\n"
+			  eh_pretty eh';
   eh'
 
 
@@ -185,19 +185,19 @@ let exp_is_volatile e : bool =
 let varHash = IH.create 32
 
 let eh_kill_addrof_or_global eh =
-  if !debug then ignore(E.log "eh_kill: in eh_kill\n");
+  if !debug then E.log "eh_kill: in eh_kill\n";
   IH.iter (fun vid e ->
     try let vi = IH.find varHash vid in
     if vi.vaddrof
     then begin
-      if !debug then ignore(E.log "eh_kill: %s has its address taken\n"
-			      vi.vname);
+      if !debug then E.log "eh_kill: %s has its address taken\n"
+			      vi.vname;
       IH.remove eh vid
     end
     else if vi.vglob
     then begin
-      if !debug then ignore(E.log "eh_kill: %s is global\n"
-			   vi.vname);
+      if !debug then E.log "eh_kill: %s is global\n"
+			   vi.vname;
       IH.remove eh vid
     end
     with Not_found -> ()) eh
@@ -301,8 +301,8 @@ class varHashMakerClass = object(self)
   method! vvrbl vi =
     (if not(IH.mem varHash vi.vid)
     then
-      (if !debug && vi.vglob then ignore(E.log "%s is global\n" vi.vname);
-       if !debug && not(vi.vglob) then ignore(E.log "%s is not global\n" vi.vname);
+      (if !debug && vi.vglob then E.log "%s is global\n" vi.vname;
+       if !debug && not(vi.vglob) then E.log "%s is not global\n" vi.vname;
        IH.add varHash vi.vid vi));
     DoChildren
 
@@ -326,8 +326,8 @@ let computeAEs fd =
   IH.clear AvailableExps.stmtStartData;
   IH.add AvailableExps.stmtStartData first_stm.sid (IH.create 4);
   time "compute" AE.compute [first_stm]
-  with Failure _ -> if !debug then ignore(E.log "fn w/ no stmts?\n")
-  | Not_found -> if !debug then ignore(E.log "no data for first_stm?\n")
+  with Failure _ -> if !debug then E.log "fn w/ no stmts?\n"
+  | Not_found -> if !debug then E.log "no data for first_stm?\n"
 
 
 (* get the AE data for a statement *)
@@ -364,31 +364,31 @@ class aeVisitorClass = object(self)
     sid <- stm.sid;
     match getAEs sid with
       None ->
-	if !debug then ignore(E.log "aeVis: stm %d has no data\n" sid);
+	if !debug then E.log "aeVis: stm %d has no data\n" sid;
 	cur_ae_dat <- None;
 	DoChildren
     | Some eh ->
 	match stm.skind with
 	  Instr il ->
-	    if !debug then ignore(E.log "aeVist: visit il\n");
+	    if !debug then E.log "aeVist: visit il\n";
 	    ae_dat_lst <- time "instrAEs" (instrAEs il stm.sid eh) false;
 	    DoChildren
 	| _ ->
-	    if !debug then ignore(E.log "aeVisit: visit non-il\n");
+	    if !debug then E.log "aeVisit: visit non-il\n";
 	    cur_ae_dat <- None;
 	    DoChildren
 
   method! vinst i =
-    if !debug then ignore(E.log "aeVist: before %a, ae_dat_lst is %d long\n"
-			    d_instr i (List.length ae_dat_lst));
+    if !debug then E.log "aeVist: before %a, ae_dat_lst is %d long\n"
+			    d_instr i (List.length ae_dat_lst);
     try
       let data = List.hd ae_dat_lst in
       cur_ae_dat <- Some(data);
       ae_dat_lst <- List.tl ae_dat_lst;
-      if !debug then ignore(E.log "aeVisit: data is %a\n" eh_pretty data);
+      if !debug then E.log "aeVisit: data is %a\n" eh_pretty data;
       DoChildren
     with Failure _ ->
-      if !debug then ignore(E.log "aeVis: il ae_dat_lst mismatch\n");
+      if !debug then E.log "aeVis: il ae_dat_lst mismatch\n";
       DoChildren
 
   method get_cur_eh () =
