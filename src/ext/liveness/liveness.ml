@@ -285,7 +285,7 @@ let print_everything () =
   let d = IH.fold (fun i vs d ->
     d ++ num i ++ text ": " ++ LiveFlow.pretty () vs)
       LiveFlow.stmtStartData nil in
-  ignore(printf "%t" (fun () -> d))
+  printf "%t" (fun () -> d)
 
 let match_label lbl = match lbl with
   Label(str,_,b) ->
@@ -312,7 +312,7 @@ class doFeatureClass = object(self)
     if List.exists match_label s.labels then try
       let vs = IH.find LiveFlow.stmtStartData s.sid in
       (printer := min_print;
-       ignore(printf "%a" LiveFlow.pretty vs);
+       printf "%a" LiveFlow.pretty vs;
        SkipChildren)
     with Not_found ->
       if !debug then E.log "Liveness: stmt: %d not found\n" s.sid;

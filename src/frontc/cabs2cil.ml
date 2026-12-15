@@ -838,7 +838,7 @@ module BlockChunk =
     module SynthetizeLoc =
     struct
       let doLoc l =
-        (* ignore (Pretty.eprintf "synthesizeLoc %a in %a\n" d_loc l d_chunk c); *)
+        (* Pretty.eprintf "synthesizeLoc %a in %a\n" d_loc l d_chunk c; *)
         {l with synthetic = true}
 
       let doInstr: instr -> instr = function
@@ -849,7 +849,7 @@ module BlockChunk =
       (** Change all stmt and instr locs to synthetic, except the first one.
           Expressions/initializers that expand to multiple instructions cannot have intermediate locations referenced. *)
       let doChunkTail (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeLocs %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeLocs %a\n" d_chunk c; *)
         let doInstrs ~first = function
           | [] -> []
           | x :: xs when first -> x :: List.map doInstr xs
@@ -900,7 +900,7 @@ module BlockChunk =
 
       (** Change first stmt or instr loc to synthetic. *)
       let doChunkHead (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c; *)
         let doInstrs = function
           | [] -> []
           | x :: xs -> doInstr x :: xs
@@ -943,7 +943,7 @@ module BlockChunk =
 
       (** Change first stmt or instr eloc to synthetic. *)
       let eDoChunkHead (c: chunk): chunk =
-        (* ignore (Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c); *)
+        (* Pretty.eprintf "synthesizeFirstLoc %a\n" d_chunk c; *)
         let doInstrs = function
           | [] -> []
           | x :: xs -> eDoInstr x :: xs

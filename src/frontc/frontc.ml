@@ -226,7 +226,7 @@ begin
   (*E.log "file has %d defns\n" (List.length file);*)
 
   let chan = open_out "safec.proto.h" in
-  ignore (fprintf chan "/* generated prototypes file, %d defs */\n" (List.length file));
+  fprintf chan "/* generated prototypes file, %d defs */\n" (List.length file);
   Whitetrack.setOutput  chan;
 
   let counter : int ref = ref 0 in
@@ -237,8 +237,8 @@ begin
         match name with
         | (_, (funcname, Cabs.PROTO(_,_,_), _, _)) -> (
             incr counter;
-            ignore (fprintf chan "\n/* %s from %s:%d */\n"
-                                 funcname loc.Cabs.filename loc.Cabs.lineno);
+            fprintf chan "\n/* %s from %s:%d */\n"
+                                 funcname loc.Cabs.filename loc.Cabs.lineno;
             flush chan;
             Cprint.print_single_name name;
             Cprint.print_unescaped_string ";";
@@ -252,7 +252,7 @@ begin
   end in
   (List.iter loop file);
 
-  ignore (fprintf chan "\n/* wrote %d prototypes */\n" !counter);
+  fprintf chan "\n/* wrote %d prototypes */\n" !counter;
   close_out chan;
   E.log "printed %d prototypes from %d defns to safec.proto.h\n"
                 !counter (List.length file)

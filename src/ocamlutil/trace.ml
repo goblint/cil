@@ -49,7 +49,7 @@ let traceSubsystems : string list ref = ref [];;
 
 
 let traceAddSys (subsys : string) : unit =
-  (* (ignore (printf "traceAddSys %s\n" subsys)); *)
+  (* printf "traceAddSys %s\n" subsys; *)
   traceSubsystems := subsys :: !traceSubsystems
 ;;
 
@@ -126,7 +126,7 @@ let trace
     (subsys : string)                   (* subsystem identifier for enabling tracing *)
     (d : Pretty.doc)                    (* something made by 'dprintf' *)
     : unit =                            (* no return value *)
-  (* (ignore (printf "trace %s\n" subsys)); *)
+  (* printf "trace %s\n" subsys; *)
 
   (* see if the subsystem's tracing is turned on *)
   if (traceActive subsys) then

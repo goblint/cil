@@ -1178,24 +1178,24 @@ let d_thisloc (_: unit) : doc = d_loc () !currentLoc
 let error (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Error: %a@!"
-              d_thisloc insert d)
+    eprintf "%t: Error: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
 let unimp (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Unimplemented: %a@!"
-              d_thisloc insert d)
+    eprintf "%t: Unimplemented: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
 let bug (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%t: Bug: %a@!"
-              d_thisloc insert d);
+    eprintf "%t: Bug: %a@!"
+              d_thisloc insert d;
     E.showContext ()
   in
   Pretty.gprintf f fmt
@@ -1203,16 +1203,16 @@ let bug (fmt : ('a,unit,doc,unit) format4) : 'a =
 let errorLoc (loc: location) (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     E.hadErrors := true;
-    ignore (eprintf "%a: Error: %a@!"
-              d_loc loc insert d);
+    eprintf "%a: Error: %a@!"
+              d_loc loc insert d;
     E.showContext ()
   in
   Pretty.gprintf f fmt
 
 let warn (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%t: Warning: %a@!"
-              d_thisloc insert d)
+    eprintf "%t: Warning: %a@!"
+              d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
@@ -1220,15 +1220,15 @@ let warn (fmt : ('a,unit,doc,unit) format4) : 'a =
 let warnOpt (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     if !E.warnFlag then
-      ignore (eprintf "%t: Warning: %a@!"
-                d_thisloc insert d)
+      eprintf "%t: Warning: %a@!"
+                d_thisloc insert d
   in
   Pretty.gprintf f fmt
 
 let warnContext (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%t: Warning: %a@!"
-              d_thisloc insert d);
+    eprintf "%t: Warning: %a@!"
+              d_thisloc insert d;
     E.showContext ()
   in
   Pretty.gprintf f fmt
@@ -1236,16 +1236,16 @@ let warnContext (fmt : ('a,unit,doc,unit) format4) : 'a =
 let warnContextOpt (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
     if !E.warnFlag then
-      ignore (eprintf "%t: Warning: %a@!"
-                d_thisloc insert d);
+      eprintf "%t: Warning: %a@!"
+                d_thisloc insert d;
     E.showContext ()
   in
   Pretty.gprintf f fmt
 
 let warnLoc (loc: location) (fmt : ('a,unit,doc,unit) format4) : 'a =
   let f d =
-    ignore (eprintf "%a: Warning: %a@!"
-              d_loc loc insert d);
+    eprintf "%a: Warning: %a@!"
+              d_loc loc insert d;
     E.showContext ()
   in
   Pretty.gprintf f fmt
