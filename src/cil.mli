@@ -2130,8 +2130,8 @@ val currentGlobal: global ref
 
  Here is a typical example for printing a log message:
  {[
-ignore (Errormsg.log "Expression %a is not positive (at %s:%i)\n"
-                        d_exp e loc.file loc.line)
+Errormsg.log "Expression %a is not positive (at %s:%i)\n"
+                        d_exp e loc.file loc.line
  ]}
 
  and here is an example of how you print a fatal error message that stop the
