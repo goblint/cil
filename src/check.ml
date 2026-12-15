@@ -957,7 +957,7 @@ let rec checkGlobal = function
               E.s (bug "GVar initializer doesn't match vinit (%s)" vi.vname);
           begin match init.init with
             None -> ()
-          | Some i -> ignore (checkInitType i vi.vtype)
+          | Some i -> checkInitType i vi.vtype
           end;
           (* Cannot be a function *)
           if isFunctionType vi.vtype then
@@ -1008,7 +1008,8 @@ let rec checkGlobal = function
           | _ -> E.s (bug "Function %s does not have a function type"
                         fname)
           end;
-          ignore (fd.smaxid >= 0 || E.s (bug "smaxid < 0 for %s" fname));
+          if fd.smaxid < 0 then
+            E.s (bug "smaxid < 0 for %s" fname);
           (* Now start a new environment, in a finally clause *)
           begin try
             startEnv ();

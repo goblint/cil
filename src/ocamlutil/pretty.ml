@@ -495,12 +495,11 @@ let emitDoc ~state
   in
   (* Print indentation if wantIndent was previously flagged ; reset this flag *)
   let indentIfNeeded () =
-    if !printIndent && !wantIndent then ignore (
+    if !printIndent && !wantIndent then (
       match !aligns with
 	[] -> failwith "Ran out of aligns"
       | x :: _ ->
-          if x > 0 then emitString " "  x;
-          x);
+          if x > 0 then emitString " "  x);
     wantIndent := false
   in
   (* A continuation passing style loop *)

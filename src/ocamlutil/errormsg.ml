@@ -303,7 +303,7 @@ let parse_error (msg: string) : 'a =
   let token_start, token_end =
     try Parsing.symbol_start (), Parsing.symbol_end ()
     with e -> begin
-      ignore (warn "Parsing raised %s\n" (Printexc.to_string e));
+      warn "Parsing raised %s\n" (Printexc.to_string e);
       0, 0
     end
   in

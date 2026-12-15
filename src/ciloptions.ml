@@ -50,7 +50,7 @@ type outfile =
       (* Processign of output file arguments *)
 let openFile (what: string) (takeit: outfile -> unit) (fl: string) =
   if !E.verboseFlag then
-    ignore (Printf.printf "Setting %s to %s\n" what fl);
+    Printf.printf "Setting %s to %s\n" what fl;
   (try takeit { fname = fl;
                 fchan = open_out fl }
   with _ ->
