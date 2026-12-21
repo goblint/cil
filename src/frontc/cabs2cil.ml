@@ -2871,7 +2871,7 @@ let rec doSpecList (suggestedAnonName: string) (* This string will be part of
 
 
     | [A.TtypeofE e] ->
-        let (c, e', t) = doExp false e AType in
+        let (c, e', t) = doExp false e AExpLeaveArrayFun in (* Do not convert arrays and functions into pointers. *)
         let t' =
           match e' with
             StartOf(lv) -> typeOfLval lv
