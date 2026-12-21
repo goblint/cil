@@ -2480,10 +2480,10 @@ let optConstFoldBinOp (machdep: bool) (bop: binop)
 let classify_type t =
   match unrollTypeDeep t with (* See gcc/typeclass.h *)
   | TVoid _ -> 0
-  | TInt (ikind, _)   ->begin
+  | TInt (ikind, _)   -> begin
     match ikind with
     (* | IChar -> 2 *) (* C's char type doesn't have char_type_class according to testing with GCC *)
-    | IBool -> 4 (* But C's _Bool type des have boolean_type_class *)
+    | IBool -> 4 (* But C's _Bool type does have boolean_type_class *)
     | _ -> 1
     end
   | TFloat (fkind, _)  -> begin
