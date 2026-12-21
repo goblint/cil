@@ -3929,7 +3929,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
       let (se, e', t) = doExp false e (AExp None) in
       let imag = Imag e' in
       finishExp se imag (typeOfRealAndImagComponents t)
-    | A.CLASSIFYTYPE e ->
+    | A.EXPR_CLASSIFYTYPE e ->
       let classify_type t =
         match unrollTypeDeep t with (* See gcc/typeclass.h *)
         | TVoid _ -> 0
