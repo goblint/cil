@@ -555,6 +555,8 @@ unary_expression:   /*(* 6.5.3 *)*/
 		        {IMAG (fst $2), $1}
 |   CLASSIFYTYPE cast_expression
             {EXPR_CLASSIFYTYPE (fst $2), $1}
+|   CLASSIFYTYPE LPAREN type_name RPAREN
+            {let b, d = $3 in TYPE_CLASSIFYTYPE (b, d), $1}
 |		ALIGNOF unary_expression
 		        {EXPR_ALIGNOF (fst $2), $1}
 |	 	ALIGNOF LPAREN type_name RPAREN
@@ -1546,6 +1548,7 @@ unary_attr:
 |   REAL unary_expression                { REAL (fst $2) }
 |   IMAG unary_expression                { IMAG (fst $2) }
 |   CLASSIFYTYPE unary_expression        { EXPR_CLASSIFYTYPE (fst $2) }
+|   CLASSIFYTYPE LPAREN type_name RPAREN      {let b, d = $3 in TYPE_CLASSIFYTYPE (b, d)}
 |   SIZEOF LPAREN type_name RPAREN
 		                         {let b, d = $3 in TYPE_SIZEOF (b, d)}
 
