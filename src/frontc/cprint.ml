@@ -421,7 +421,8 @@ and get_operator exp =
   | GENERIC _ -> ("", 16) (* TODO: is this right? *)
   | IMAG exp -> ("", 16)
   | REAL exp -> ("", 16)
-  | CLASSIFYTYPE exp -> ("", 16)
+  | EXPR_CLASSIFYTYPE exp -> ("", 16)
+  | TYPE_CLASSIFYTYPE _ -> ("", 16)
   | INDEX (exp, idx) -> ("", 15)
   | MEMBEROF (exp, fld) -> ("", 15)
   | MEMBEROFPTR (exp, fld) -> ("", 15)
@@ -520,10 +521,15 @@ and print_expression_level (lvl: int) (exp : expression) =
       print "(";
       print_comma_exps args;
       print ")"
-  | CLASSIFYTYPE exp ->
+  | EXPR_CLASSIFYTYPE exp ->
       print "__builtin_classify_type";
       print "(";
       print_expression_level 1 exp;
+      print ")"
+  | TYPE_CLASSIFYTYPE (bt,dt) ->
+      print "__builtin_classify_type";
+      print "(";
+      print_onlytype (bt, dt);
       print ")"
   | COMMA exps ->
       print_comma_exps exps

@@ -285,7 +285,8 @@ and expression =
   | VARIABLE of string
   | REAL of expression
   | IMAG of expression
-  | CLASSIFYTYPE of expression
+  | EXPR_CLASSIFYTYPE of expression
+  | TYPE_CLASSIFYTYPE of specifier * decl_type
   | EXPR_SIZEOF of expression
   | TYPE_SIZEOF of specifier * decl_type
   | EXPR_ALIGNOF of expression

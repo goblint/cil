@@ -566,6 +566,7 @@ addTest("test/builtin2 ");
 addTest("testrun/builtin3 ");
 addTest("testrun/builtin_choose_expr");
 addTest("test/builtin_choose_expr2");
+addTest("testrun/builtin_classify_type");
 addTest("testrungcc/builtin_object_size _GNUCC=1 OPTIMIZE=1");
 addTest("testrun/builtin4 ");
 addTest("test/builtin5 ");
