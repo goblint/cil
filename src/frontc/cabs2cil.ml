@@ -1328,8 +1328,6 @@ end
 type expAction =
     ADrop                               (* Drop the result. Only the
                                            side-effect is interesting *)
-  | AType                               (* Only the type of the result
-                                           is interesting.  *)
   | ASet of lval * typ                  (* Put the result in a given lval,
                                            provided it matches the type. The
                                            type is the type of the lval.
@@ -3574,8 +3572,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   let finishExp ?(newWhat=what)
                 (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
     match newWhat with
-      ADrop
-    | AType -> (SynthetizeLoc.doChunkTail se, e, t)
+      ADrop -> (SynthetizeLoc.doChunkTail se, e, t)
     | AExpLeaveArrayFun ->
         (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
@@ -4000,7 +3997,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           match what with
             AExp (Some _) -> AExp (Some typ)
           | AExp None -> what
-          | ADrop | AType | AExpLeaveArrayFun -> what
+          | ADrop | AExpLeaveArrayFun -> what
           | ASet (lv, lvt) ->
               (* If the cast from typ to lvt would be dropped, then we
                  continue with a Set *)
@@ -4229,7 +4226,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              in
              let tresult, opresult = doBinOp uop' e' t one intType in
              let se', result =
-               if what <> ADrop && what <> AType then
+               if what <> ADrop then
                  let descr = (dd_exp () e')
                              ++ (if uop = A.POSINCR then text "++" else text "--") in
                  let tmp = newTempVar descr true t in
@@ -4281,7 +4278,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e2; lv := tmp; use tmp as the result
                 Test: small1/assign.c *)
              let needsTemp = match what, lv with
-                 (ADrop|AType), _ -> false
+                 ADrop, _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
@@ -4361,7 +4358,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e1 bop e2; lv := tmp; use tmp as the result
                 Test: small1/compound2.c *)
              let needsTemp = match what, lv1 with
-                 (ADrop|AType), _ -> false
+                 ADrop, _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
@@ -4871,7 +4868,6 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           in
           match !pwhat with
           | ADrop -> addCall None zero intType
-          | AType -> prestype := !resType'
           | ASet(lv, vtype) when !doCollapseCallCast || (Util.equals (typeSig vtype) (typeSig !resType')) ->
               (* We can assign the result directly to lv *)
               addCall (Some lv) (Lval(lv)) vtype
@@ -5126,7 +5122,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           | _ -> true
           | exception (Failure _) -> false
         in
-        let (_, _, e_typ) = doExp false e (AExp None) in (* doExp with AExp handles array and function types for "lvalue conversions" (AType would not!) *)
+        let (_, _, e_typ) = doExp false e (AExp None) in (* doExp with AExp handles array and function types for "lvalue conversions" *)
         let e_typ = removeOuterQualifierAttributes e_typ in (* removeOuterQualifierAttributes handles qualifiers for "lvalue conversions" *)
         (* The generic selection itself does not perform integer promotion.
            If the controlling expression contains an operator which requires
@@ -5977,7 +5973,7 @@ and createAutoLocal ((((n, ndt, a, cloc) : A.name), (inite: A.init_expression)) 
   else
     match inite with
     | SINGLE_INIT exp ->
-      (match doExp false exp (AExp None) with (* doExp with AExp handles array and function types (AType would not!) *)
+      (match doExp false exp (AExp None) with (* doExp with AExp handles array and function types *)
       | (_, _, t) ->
         let specs = t,NoStorage,false,[] in
         createLocal specs name
