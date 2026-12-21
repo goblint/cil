@@ -3963,7 +3963,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
       let imag = Imag e' in
       finishExp se imag (typeOfRealAndImagComponents t)
     | A.EXPR_CLASSIFYTYPE e ->
-      let _,_, t = doExp true e (AType) in
+      (* GCC documentation: "When the argument is an expression, for backwards compatibility reason the argument is promoted like arguments passed to ... in varargs function," *)
+      let _,_, t = doExp true e (AExp None) in
       let res = Cil.integer (classify_type t) in
       finishExp empty (res) (Cil.typeOf res)
     | A.TYPE_CLASSIFYTYPE (bt, dt) ->
