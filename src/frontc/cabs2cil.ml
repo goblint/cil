@@ -3965,6 +3965,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
     | A.EXPR_CLASSIFYTYPE e ->
       (* GCC documentation: "When the argument is an expression, for backwards compatibility reason the argument is promoted like arguments passed to ... in varargs function," *)
       let _,_, t = doExp true e (AExp None) in
+      let t = defaultArgumentPromotion t in
       let res = Cil.integer (classify_type t) in
       finishExp empty (res) (Cil.typeOf res)
     | A.TYPE_CLASSIFYTYPE (bt, dt) ->
