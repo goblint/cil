@@ -233,7 +233,7 @@ and print_decl (n: string) = function
       print_decl n d;
       print "[";
       print_attributes al;
-      if e <> None then print_expression (Option.get e);
+      Option.iter print_expression e;
       print "]"
   | PROTO(d, args, isva) ->
       comprint "proto(";
@@ -277,13 +277,13 @@ and print_enum_items items =
     print_commas
       true
       (fun (id, attrs, exp, loc) -> print id;
-	if exp = None then ()
-	else begin
+	match exp with
+  | None -> ()
+  | Some exp ->
 	  space ();
     print_attributes attrs;
 	  print "= ";
-	  print_expression (Option.get exp)
-	end)
+	  print_expression exp)
       items;
     unindent ();
     print "} ";
@@ -666,11 +666,11 @@ and print_statement stat =
   | RETURN (exp, loc, eloc) ->
       setLoc(loc);
       print "return";
-      if exp = None
-      then ()
-      else begin
-	print " ";
-	print_expression_level 1 (Option.get exp)
+      begin match exp with
+        | None -> ()
+        | Some exp ->
+          print " ";
+          print_expression_level 1 exp
       end;
       print ";";
       new_line ()
