@@ -71,7 +71,7 @@ let handleLoc l =
 *)
 let smooth_expression lst =
   match lst with
-    [] -> assert false
+    [] -> parse_error "Error in expression"; raise Parsing.Parse_error
   | [expr] -> expr
   | _ -> COMMA (lst)
 
@@ -1684,7 +1684,8 @@ asmoperandsne:
 
 asmoperand:
      asmopname const_raw_string LPAREN expression RPAREN    { ($1, fst $2, fst $4) }
-// |    asmopname const_raw_string LPAREN error RPAREN         { ($1, fst $2, None ) } (* TODO: when error? *)
+// |    asmopname const_raw_string LPAREN error RPAREN         { ($1, fst $2, None ) }
+|    asmopname const_raw_string LPAREN error RPAREN         { parse_error "Error in ASM operand name"; raise Parsing.Parse_error }
 ;
 
 asminputs:
