@@ -656,7 +656,7 @@ let exists_cycle (t,t' : tau * tau) : bool =
 	  H.iter (fun _ -> fun (_,t'') ->
 		    if (U.equal (t,t'')) then ()
 		    else
-		      ignore (exists_cycle' t'')
+		      exists_cycle' t''
 		 ) (get_cache t) ;
 	visited := List.tl (!visited)
       end

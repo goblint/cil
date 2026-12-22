@@ -131,19 +131,19 @@ let iosh_equals iosh1 iosh2 =
   IH.length iosh2 = 0 && not(IH.length iosh1 = 0)*)
   if not(IH.length iosh1 = IH.length iosh2)
   then
-    (if !debug then ignore(E.log "iosh_equals: length not same: %d %d\n"
-            (IH.length iosh1) (IH.length iosh2));
+    (if !debug then E.log "iosh_equals: length not same: %d %d\n"
+            (IH.length iosh1) (IH.length iosh2);
     false)
   else
     IH.fold (fun vid ios b ->
       if not b then b else
       try let ios2 = IH.find iosh2 vid in
       if not(IOS.compare ios ios2 = 0) then
-	(if !debug then ignore(E.log "iosh_equals: sets for vid %d not equal\n" vid);
+	(if !debug then E.log "iosh_equals: sets for vid %d not equal\n" vid;
 	 false)
       else true
       with Not_found ->
-	(if !debug then ignore(E.log "iosh_equals: vid %d not in iosh2\n" vid);
+	(if !debug then E.log "iosh_equals: vid %d not in iosh2\n" vid;
 	 false)) iosh1 true
 
 (* replace an entire set with a singleton.
@@ -175,7 +175,7 @@ let proc_defs vs iosh f =
   let pd vi =
     let newi = f() in
     if !debug then
-      ignore (E.log "proc_defs: genning %d\n" newi);
+      E.log "proc_defs: genning %d\n" newi;
     iosh_replace iosh newi vi
   in
   UD.VS.iter pd vs
@@ -285,7 +285,7 @@ let getDefRhs didstmh stmdat defId =
   | VarDecl _ -> None
   ) (* ? *)
 	with Not_found ->
-	  (if !debug then ignore (E.log "getDefRhs: No instruction defines %d\n" defId);
+	  (if !debug then E.log "getDefRhs: No instruction defines %d\n" defId;
 	   IH.add rhsHtbl defId None;
 	   None))
       with Invalid_argument _ -> None end
@@ -372,7 +372,7 @@ module ReachingDef =
 	then ()
 	else
 	  (if !debug then
-	    ignore (E.log "RD: defId %d -> stm %d\n" (startDefId + n) stm.sid);
+	    E.log "RD: defId %d -> stm %d\n" (startDefId + n) stm.sid;
 	   IH.add defIdStmtHash (startDefId + n) stm;
 	   loop (n-1))
       in
@@ -407,7 +407,7 @@ module ReachingDef =
     let doStmt stm (_, s, iosh) =
       if not(IH.mem sidStmtHash stm.sid) then
 	IH.add sidStmtHash stm.sid stm;
-      if !debug then ignore(E.log "RD: looking at %a\n" d_stmt stm);
+      if !debug then E.log "RD: looking at %a\n" d_stmt stm;
       match L.getLiveSet stm.sid with
       | None -> DF.SDefault
       | Some vs -> begin
@@ -443,7 +443,7 @@ let computeRDs fdec =
   try
     if compare fdec.svar.vname (!debug_fn) = 0 then
       (debug := true;
-       ignore (E.log "%s =\n%a\n" (!debug_fn) d_block fdec.sbody));
+       E.log "%s =\n%a\n" (!debug_fn) d_block fdec.sbody);
     let bdy = fdec.sbody in
     let slst = bdy.bstmts in
     IH.clear ReachingDef.stmtStartData;
@@ -459,10 +459,10 @@ let computeRDs fdec =
     UD.onlyNoOffsetsAreDefs := true;
     ignore(ReachingDef.computeFirstPredecessor fst_stm ((), 0, fst_iosh));
     (match L.getLiveSet fst_stm.sid with
-    | None -> if !debug then ignore(E.log "Nothing live at fst_stm\n")
+    | None -> if !debug then E.log "Nothing live at fst_stm\n"
     | Some vs -> ignore(iosh_filter_dead fst_iosh vs));
     if !debug then
-      ignore (E.log "computeRDs: fst_stm.sid=%d\n" fst_stm.sid);
+      E.log "computeRDs: fst_stm.sid=%d\n" fst_stm.sid;
     RD.compute [fst_stm];
     if compare fdec.svar.vname (!debug_fn) = 0 then
       debug := false
@@ -532,29 +532,29 @@ class rdVisitorClass = object (self)
     sid <- stm.sid;
     match getRDs sid with
       None ->
-	if !debug then ignore(E.log "rdVis: stm %d had no data\n" sid);
+	if !debug then E.log "rdVis: stm %d had no data\n" sid;
 	cur_rd_dat <- None;
 	DoChildren
     | Some(_,s,iosh) ->
 	match stm.skind with
 	  Instr il ->
-	    if !debug then ignore(E.log "rdVis: visit il\n");
+	    if !debug then E.log "rdVis: visit il\n";
 	    rd_dat_lst <- instrRDs il stm.sid ((),s,iosh) false;
 	    DoChildren
 	| _ ->
-	    if !debug then ignore(E.log "rdVis: visit non-il\n");
+	    if !debug then E.log "rdVis: visit non-il\n";
 	    cur_rd_dat <- None;
 	    DoChildren
 
   method! vinst i =
-    if !debug then ignore(E.log "rdVis: before %a, rd_dat_lst is %d long\n"
-			    d_instr i (List.length rd_dat_lst));
+    if !debug then E.log "rdVis: before %a, rd_dat_lst is %d long\n"
+			    d_instr i (List.length rd_dat_lst);
     try
       cur_rd_dat <- Some(List.hd rd_dat_lst);
       rd_dat_lst <- List.tl rd_dat_lst;
       DoChildren
     with Failure _ ->
-      if !debug then ignore(E.log "rdVis: il rd_dat_lst mismatch\n");
+      if !debug then E.log "rdVis: il rd_dat_lst mismatch\n";
       DoChildren
 
   method get_cur_iosh () =

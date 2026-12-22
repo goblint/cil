@@ -2130,8 +2130,8 @@ val currentGlobal: global ref
 
  Here is a typical example for printing a log message:
  {[
-ignore (Errormsg.log "Expression %a is not positive (at %s:%i)\n"
-                        d_exp e loc.file loc.line)
+Errormsg.log "Expression %a is not positive (at %s:%i)\n"
+                        d_exp e loc.file loc.line
  ]}
 
  and here is an example of how you print a fatal error message that stop the
@@ -2455,37 +2455,37 @@ val dumpFile: cilPrinter -> out_channel -> string -> file -> unit
    that *)
 
 (** Like {!Errormsg.bug} except that {!currentLoc} is also printed *)
-val bug: ('a,unit,Pretty.doc) format -> 'a
+val bug: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!Errormsg.unimp} except that {!currentLoc}is also printed *)
-val unimp: ('a,unit,Pretty.doc) format -> 'a
+val unimp: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!Errormsg.error} except that {!currentLoc} is also printed *)
-val error: ('a,unit,Pretty.doc) format -> 'a
+val error: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!error} except that it explicitly takes a location argument,
    instead of using the {!currentLoc} *)
-val errorLoc: location -> ('a,unit,Pretty.doc) format -> 'a
+val errorLoc: location -> ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!Errormsg.warn} except that {!currentLoc} is also printed *)
-val warn: ('a,unit,Pretty.doc) format -> 'a
+val warn: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 
 (** Like {!Errormsg.warnOpt} except that {!currentLoc} is also printed.
    This warning is printed only of {!Errormsg.warnFlag} is set. *)
-val warnOpt: ('a,unit,Pretty.doc) format -> 'a
+val warnOpt: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!Errormsg.warn} except that {!currentLoc} and context
     is also printed *)
-val warnContext: ('a,unit,Pretty.doc) format -> 'a
+val warnContext: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!Errormsg.warn} except that {!currentLoc} and context is also
    printed. This warning is printed only of {!Errormsg.warnFlag} is set. *)
-val warnContextOpt: ('a,unit,Pretty.doc) format -> 'a
+val warnContextOpt: ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Like {!warn} except that it explicitly takes a location argument,
    instead of using the {!currentLoc} *)
-val warnLoc: location -> ('a,unit,Pretty.doc) format -> 'a
+val warnLoc: location -> ('a,unit,Pretty.doc,unit) format4 -> 'a
 
 (** Sometimes you do not want to see the syntactic sugar that the above
    pretty-printing functions add. In that case you can use the following

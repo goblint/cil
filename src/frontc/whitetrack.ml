@@ -95,8 +95,8 @@ let print str =
             then srcwhite
             else if !gonebad then invent_white ()
             else begin                
-                ignore (Errormsg.warnOpt "%s" ("nomatch:["^String.escaped str^"] expected:["^String.escaped srctok ^ 
-                    "] - NOTE: cpp not supported"));
+                Errormsg.warnOpt "%s" ("nomatch:["^String.escaped str^"] expected:["^String.escaped srctok ^ 
+                    "] - NOTE: cpp not supported");
                 gonebad := true;
                 invent_white ()
             end in

@@ -87,7 +87,7 @@ let doParse (prog: string)
       E.s (E.error "Parsing error: %s" prog)
     end
     | e -> begin
-        ignore (E.log "Caught %s while parsing\n" (Printexc.to_string e));
+        E.log "Caught %s while parsing\n" (Printexc.to_string e);
         Formatlex.finish ();
         raise e
     end

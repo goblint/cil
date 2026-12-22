@@ -125,7 +125,7 @@ let rec checkSameFormat (fl1: formatArg list) (fl2: formatArg list) =
         | StartOf l1, StartOf l2 -> checkLvalEq l1 l2
         | SizeOf t1, SizeOf t2 -> typeSig t1 = typeSig t2
         | _, _ ->
-            ignore (E.warn "checkSameFormat for Fe"); false
+            E.warn "checkSameFormat for Fe"; false
 
       and checkLvalEq l1 l2 =
         match l1, l2 with
@@ -139,7 +139,7 @@ let rec checkSameFormat (fl1: formatArg list) (fl2: formatArg list) =
           Fv v1, Fv v2 -> v1 == v2
         | Fd n1, Fd n2 -> n1 = n2
         | Fe e1, Fe e2 -> checkExpEq e1 e2
-        | Fi i1, Fi i2 -> ignore (E.warn "checkSameFormat for Fi"); false
+        | Fi i1, Fi i2 -> E.warn "checkSameFormat for Fi"; false
         | Ft t1, Ft t2 -> typeSig t1 = typeSig t2
         | Fl l1, Fl l2 -> checkLvalEq l1 l2
         | Fo o1, Fo o2 -> checkOffsetEq o1 o2

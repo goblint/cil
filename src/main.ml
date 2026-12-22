@@ -56,7 +56,7 @@ let mergedChannel : outfile option ref = ref None
 
 let parseOneFile (fname: string) : C.file =
   (* PARSE and convert to CIL *)
-  if !Cilutil.printStages then ignore (E.log "Parsing %s\n" fname);
+  if !Cilutil.printStages then E.log "Parsing %s\n" fname;
   let cil = F.parse fname () in
 
   (* remove unused temps and globals to cut down on gcc warnings  *)
@@ -67,7 +67,7 @@ let processOneFile (cil: C.file) =
   begin
 
     if !Cilutil.doCheck then begin
-      ignore (E.log "First CIL check\n");
+      E.log "First CIL check\n";
       if not (CK.checkFile [] cil) && !Cilutil.strictChecking then begin
         E.bug ("CIL's internal data structures are inconsistent "
                ^^"(see the warnings above).  This may be a bug "
@@ -81,14 +81,14 @@ let processOneFile (cil: C.file) =
       (fun fdesc ->
         if fdesc.Fe.fd_enabled then begin
           if !E.verboseFlag then
-            ignore (E.log "Running CIL feature %s (%s)\n"
-                      fdesc.Fe.fd_name fdesc.Fe.fd_description);
+            E.log "Running CIL feature %s (%s)\n"
+                      fdesc.Fe.fd_name fdesc.Fe.fd_description;
           (* Run the feature, and see how long it takes. *)
           Stats.time fdesc.Fe.fd_name
             fdesc.Fe.fd_doit cil;
           (* See if we need to do some checking *)
           if !Cilutil.doCheck && fdesc.Fe.fd_post_check then begin
-            ignore (E.log "CIL check after %s\n" fdesc.Fe.fd_name);
+            E.log "CIL check after %s\n" fdesc.Fe.fd_name;
             if not (CK.checkFile [] cil) && !Cilutil.strictChecking then begin
               E.error ("Feature \"%s\" left CIL's internal data "
                        ^^"structures in an inconsistent state. "
@@ -115,7 +115,7 @@ let theMain () =
   (* Processign of output file arguments *)
   let openFile (what: string) (takeit: outfile -> unit) (fl: string) =
     if !E.verboseFlag then
-      ignore (Printf.printf "Setting %s to %s\n" what fl);
+      Printf.printf "Setting %s to %s\n" what fl;
     (try takeit { fname = fl;
                   fchan = open_out fl }
     with _ ->

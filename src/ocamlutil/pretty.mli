@@ -269,13 +269,13 @@ val fprint: out_channel -> width:int -> doc -> unit
 val sprint: width:int -> doc -> string
 
 (** Like {!Pretty.dprintf} followed by {!Pretty.fprint} *)
-val fprintf: out_channel -> ('a, unit, doc) format -> 'a  
+val fprintf: out_channel -> ('a, unit, doc, unit) format4 -> 'a  
 
 (** Like {!Pretty.fprintf} applied to [stdout] *)
-val printf: ('a, unit, doc) format -> 'a 
+val printf: ('a, unit, doc, unit) format4 -> 'a 
 
 (** Like {!Pretty.fprintf} applied to [stderr] *)
-val eprintf: ('a, unit, doc) format -> 'a 
+val eprintf: ('a, unit, doc, unit) format4 -> 'a 
 
                                                                      
 (* sm: arg!  why can't I write this function?! *)

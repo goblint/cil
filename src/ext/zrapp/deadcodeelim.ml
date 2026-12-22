@@ -58,22 +58,22 @@ class usedDefsCollectorClass = object(self)
     UD.VS.iter (fun vi ->
       if IH.mem iosh vi.vid then
 	let ios = IH.find iosh vi.vid in
-	if !debug then ignore(E.log "DCE: IOS size for vname=%s at stmt=%d: %d\n"
-				vi.vname sid (RD.IOS.cardinal ios));
+	if !debug then E.log "DCE: IOS size for vname=%s at stmt=%d: %d\n"
+				vi.vname sid (RD.IOS.cardinal ios);
 	RD.IOS.iter (function
 	    Some(i) ->
-	      if !debug then ignore(E.log "DCE: def %d used: %a\n" i d_exp e);
+	      if !debug then E.log "DCE: def %d used: %a\n" i d_exp e;
 	      usedDefsSet := IS.add i (!usedDefsSet)
 	  | None -> ()) ios
-      else if !debug then ignore(E.log "DCE: vid %d:%s not in stm:%d iosh at %a\n"
-				   vi.vid vi.vname sid d_plainexp e)) u
+      else if !debug then E.log "DCE: vid %d:%s not in stm:%d iosh at %a\n"
+				   vi.vid vi.vname sid d_plainexp e) u
 
   method! vexpr e =
     let u = UD.computeUseExp e in
     match self#get_cur_iosh() with
       Some(iosh) -> self#add_defids iosh e u; DoChildren
     | None ->
-	if !debug then ignore(E.log "DCE: use but no rd data: %a\n" d_plainexp e);
+	if !debug then E.log "DCE: use but no rd data: %a\n" d_plainexp e;
 	DoChildren
 
   method! vstmt s =
@@ -146,7 +146,7 @@ class usedDefsCollectorClass = object(self)
     ignore(super#vinst i);
     match cur_rd_dat with
     | None -> begin
-	if !debug then ignore(E.log "DCE: instr with no cur_rd_dat\n");
+	if !debug then E.log "DCE: instr with no cur_rd_dat\n";
 	(* handle_inst *)
 	DoChildren
     end
@@ -289,7 +289,7 @@ class uselessInstrElim : cilVisitor = object(self)
 	let defuses = IH.find defUseSetHash defid in
 	(*let siduses = IH.find sidUseSetHash defid in*)
 	if IH.mem sidUseSetHash defid then begin
-	  if !debug then ignore(E.log "siduses not empty: %a\n" d_instr i);
+	  if !debug then E.log "siduses not empty: %a\n" d_instr i;
 	  true
 	end else begin
 	  (* true if there is something in defuses not in instruses or when
@@ -298,7 +298,7 @@ class uselessInstrElim : cilVisitor = object(self)
 	  let instruses = viSetToDefIdSet iosh instruses in
 	  IS.fold (fun i' b ->
 	    if not(IS.mem i' instruses) then begin
-	      if !debug then ignore(E.log "i not in instruses: %a\n" d_instr i);
+	      if !debug then E.log "i not in instruses: %a\n" d_instr i;
 	      true
 	    end else
 	      (* can only use the definition i' at the definition defid *)
@@ -307,11 +307,11 @@ class uselessInstrElim : cilVisitor = object(self)
 	      if not(IS.equal i'_uses (IS.singleton defid)) then begin
 		IS.iter (fun iu -> match RD.getSimpRhs iu with
 		| Some(RD.RDExp e) ->
-		    if !debug then ignore(E.log "i' had other than one use: %d: %a\n"
-			     (IS.cardinal i'_uses) d_exp e)
+		    if !debug then E.log "i' had other than one use: %d: %a\n"
+			     (IS.cardinal i'_uses) d_exp e
 		| Some(RD.RDCall i) ->
-		    if !debug then ignore(E.log "i' had other than one use: %d: %a\n"
-			     (IS.cardinal i'_uses) d_instr i)
+		    if !debug then E.log "i' had other than one use: %d: %a\n"
+			     (IS.cardinal i'_uses) d_instr i
 		| None -> ()) i'_uses;
 		true
 	      end else b) defuses false
@@ -323,10 +323,10 @@ class uselessInstrElim : cilVisitor = object(self)
       match i with
       | Call(Some(Var vi,NoOffset),Lval(Var vf,NoOffset),el,l,eloc) ->
 	  if not(!callHasNoSideEffects i) then begin
-	    if !debug then ignore(E.log "found call w/ side effects: %a\n" d_instr i);
+	    if !debug then E.log "found call w/ side effects: %a\n" d_instr i;
 	    true
 	  end else begin
-	    if !debug then ignore(E.log "found call w/o side effects: %a\n" d_instr i);
+	    if !debug then E.log "found call w/o side effects: %a\n" d_instr i;
 	    (vi.vglob || (Ciltools.is_volatile_vi vi) || (el_has_volatile el) ||
 	    let uses, defd = UD.computeUseDefInstr i in
 	    let rec loop n =
@@ -391,10 +391,10 @@ let elim_dead_code (fd : fundec) :  fundec =
   IH.clear sidUseSetHash;
   removedCount := 0;
   time "reaching definitions" RD.computeRDs fd;
-  if !debug then ignore(E.log "DCE: collecting used definitions\n");
+  if !debug then E.log "DCE: collecting used definitions\n";
   ignore(time "ud-collector"
 	   (visitCilFunction (new usedDefsCollectorClass :> cilVisitor)) fd);
-  if !debug then ignore(E.log "DCE: eliminating useless instructions\n");
+  if !debug then E.log "DCE: eliminating useless instructions\n";
   let fd' = time "useless-elim" (visitCilFunction (new uselessInstrElim)) fd in
   fd'
 
@@ -408,5 +408,5 @@ class deadCodeElimClass : cilVisitor = object(self)
 end
 
 let dce f =
-  if !debug then ignore(E.log "DCE: starting dead code elimination\n");
+  if !debug then E.log "DCE: starting dead code elimination\n";
   visitCilFile (new deadCodeElimClass) f

@@ -77,7 +77,7 @@ module LiveFlow = struct
   let combineSuccessors = VS.union
 
   let doStmt stmt =
-    if !debug then ignore(E.log "looking at: %a\n" d_stmt stmt);
+    if !debug then E.log "looking at: %a\n" d_stmt stmt;
     let handle_stm vs = match stmt.skind with
       Instr _ -> vs
     | s -> let u, d = UD.computeUseDefStmtKind s in
@@ -125,7 +125,7 @@ let computeLiveness fdec =
   try
     L.compute a
   with E.Error -> begin
-    ignore(E.log "Liveness failed on function:\n %a\n" d_global (GFun(fdec,locUnknown)));
+    E.log "Liveness failed on function:\n %a\n" d_global (GFun(fdec,locUnknown));
     E.s "Bug in Liveness compute"
   end
 
@@ -285,11 +285,11 @@ let print_everything () =
   let d = IH.fold (fun i vs d ->
     d ++ num i ++ text ": " ++ LiveFlow.pretty () vs)
       LiveFlow.stmtStartData nil in
-  ignore(printf "%t" (fun () -> d))
+  printf "%t" (fun () -> d)
 
 let match_label lbl = match lbl with
   Label(str,_,b) ->
-    if !debug then ignore(E.log "Liveness: label seen: %s\n" str);
+    if !debug then E.log "Liveness: label seen: %s\n" str;
     (*b && *)(String.compare str (!live_label) = 0)
 | _ -> false
 
@@ -312,14 +312,14 @@ class doFeatureClass = object(self)
     if List.exists match_label s.labels then try
       let vs = IH.find LiveFlow.stmtStartData s.sid in
       (printer := min_print;
-       ignore(printf "%a" LiveFlow.pretty vs);
+       printf "%a" LiveFlow.pretty vs;
        SkipChildren)
     with Not_found ->
-      if !debug then ignore(E.log "Liveness: stmt: %d not found\n" s.sid);
+      if !debug then E.log "Liveness: stmt: %d not found\n" s.sid;
       DoChildren
     else
       (if List.length s.labels = 0 then
-	if !debug then ignore(E.log "Liveness: no label at sid=%d\n" s.sid);
+	if !debug then E.log "Liveness: no label at sid=%d\n" s.sid;
       DoChildren)
 
 end

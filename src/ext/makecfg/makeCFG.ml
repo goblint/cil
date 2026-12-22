@@ -66,11 +66,11 @@ let makeCFGFeature =
     fd_description = "make the program look more like a CFG" ;
     fd_extraopt = [];
     fd_doit = (fun f ->
-      ignore (calls_end_basic_blocks f) ;
-      ignore (globally_unique_vids f) ;
+      calls_end_basic_blocks f;
+      globally_unique_vids f;
       iterGlobals f (fun glob -> match glob with
         GFun(fd,_) -> prepareCFG fd ;
-                      ignore (computeCFGInfo fd true)
+                      computeCFGInfo fd true
       | _ -> ())
     );
     fd_post_check = true;

@@ -55,18 +55,18 @@ class memReadOrAddrOfFinderClass = object(self)
 
   method! vvrbl vi =
     if vi.vglob then
-      (if !debug then ignore(E.log "memReadOrAddrOfFinder: %s is a global\n"
-			       vi.vname);
+      (if !debug then E.log "memReadOrAddrOfFinder: %s is a global\n"
+			       vi.vname;
        exp_ok := false;
        SkipChildren)
     else if vi.vaddrof then
       (if !debug then
-         ignore(E.log "memReadOrAddrOfFinder: %s has its address taken\n"
-		  vi.vname);
+         E.log "memReadOrAddrOfFinder: %s has its address taken\n"
+		  vi.vname;
        exp_ok := false;
        SkipChildren)
-    else (if !debug then ignore(E.log "memReadOrAddrOfFinder: %s does not have its address taken\n"
-				  vi.vname);
+    else (if !debug then E.log "memReadOrAddrOfFinder: %s does not have its address taken\n"
+				  vi.vname;
 	  DoChildren)
 
 end
@@ -75,8 +75,8 @@ let memReadOrAddrOfFinder = new memReadOrAddrOfFinderClass
 
 (* exp -> bool *)
 let exp_is_ok_replacement e =
-  if !debug then ignore(E.log "exp_is_ok_replacement: in exp_is_ok_replacement with %a\n"
-			  d_exp e);
+  if !debug then E.log "exp_is_ok_replacement: in exp_is_ok_replacement with %a\n"
+			  d_exp e;
   exp_ok := true;
   ignore(visitCilExpr memReadOrAddrOfFinder e);
   !exp_ok
@@ -116,19 +116,19 @@ let writes_between f dsid sid =
      instruction that writes to memory? Do a dfs *)
   let visited_sid_isr = ref IS.empty in
   let rec dfs goal b start =
-    if !debug then ignore(E.log "writes_between: dfs visiting %a\n" d_stmt start);
+    if !debug then E.log "writes_between: dfs visiting %a\n" d_stmt start;
     if start.sid = goal.sid then
       let wh = find_write start in
-      (if !debug && b then ignore(E.log "writes_between: start=goal and found a write\n");
-       if !debug && (not b) then ignore(E.log "writes_between: start=goal and no write\n");
-       if !debug && wh then ignore(E.log "writes_between: start=goal and write here\n");
-       if !debug && (not wh) then ignore(E.log "writes_between: start=goal and no write here\n");
+      (if !debug && b then E.log "writes_between: start=goal and found a write\n";
+       if !debug && (not b) then E.log "writes_between: start=goal and no write\n";
+       if !debug && wh then E.log "writes_between: start=goal and write here\n";
+       if !debug && (not wh) then E.log "writes_between: start=goal and no write here\n";
        b || (find_write start))
     else
     (* if time "List.mem1" (List.mem start.sid) (!visited_sid_lr) then false else *)
     if IS.mem start.sid (!visited_sid_isr) then false else
     let w = find_write start in
-    if !debug && w then ignore(E.log "writes_between: found write %a\n" d_stmt start);
+    if !debug && w then E.log "writes_between: found write %a\n" d_stmt start;
     visited_sid_isr := IS.add start.sid (!visited_sid_isr);
     let rec proc_succs sl = match sl with [] -> false
     | s::rest -> if dfs goal (w || b) s then true else proc_succs rest
@@ -156,11 +156,11 @@ let verify_unmodified uses fdefs curiosh defiosh =
     let defido = RD.iosh_singleton_lookup defiosh vi in
     match curido, defido with
       Some(curid), Some(defid) ->
-	(if !debug then ignore (E.log "verify_unmodified: curido: %d defido: %d\n" curid defid);
+	(if !debug then E.log "verify_unmodified: curido: %d defido: %d\n" curid defid;
 	 curid = defid && b)
     | None, None ->
 	if not(UD.VS.mem vi fdefs) then
-	  (if !debug then ignore (E.log "verify_unmodified: %s not defined in function\n" vi.vname);
+	  (if !debug then E.log "verify_unmodified: %s not defined in function\n" vi.vname;
 	   b)
 	else (* if the same set of definitions reaches, we can replace, also *)
 	  let curios = try IH.find curiosh vi.vid
@@ -169,9 +169,9 @@ let verify_unmodified uses fdefs curiosh defiosh =
 	  with Not_found -> RD.IOS.empty in
 	  RD.IOS.compare curios defios == 0 && b
     | _, _ ->
-	(if !debug then ignore (E.log "verify_unmodified: %s has conflicting definitions. cur: %a\n def: %a\n"
+	(if !debug then E.log "verify_unmodified: %s has conflicting definitions. cur: %a\n def: %a\n"
 				  vi.vname RD.ReachingDef.pretty ((),0,curiosh)
-				  RD.ReachingDef.pretty ((),0,defiosh));
+				  RD.ReachingDef.pretty ((),0,defiosh);
 	 false))
     uses true
 
@@ -228,18 +228,18 @@ let ok_to_replace vi curiosh sid defiosh dsid f r =
   | _ -> E.s (E.bug "ok_to_replace: got non Call in RDCall.")
   in
   let target_addrof = if vi.vaddrof || vi.vglob then
-    (if !debug then ignore(E.log "ok_to_replace: target %s had its address taken or is a global\n" vi.vname);
+    (if !debug then E.log "ok_to_replace: target %s had its address taken or is a global\n" vi.vname;
     true)
-  else (if !debug then ignore(E.log "ok_to_replace: target %s does not have its address taken\n" vi.vname);
+  else (if !debug then E.log "ok_to_replace: target %s does not have its address taken\n" vi.vname;
 	false) in
   let writes = if safe && not(target_addrof) then false else (time "writes_between" (writes_between f dsid) sid) in
   if (not safe || target_addrof) && writes
   then
-    (if !debug then ignore (E.log "ok_to_replace: replacement not safe because of pointers or addrOf\n");
+    (if !debug then E.log "ok_to_replace: replacement not safe because of pointers or addrOf\n";
      false)
   else let fdefs = collect_fun_defs f in
-  let _ = if !debug then ignore (E.log "ok_to_replace: card fdefs = %d\n" (UD.VS.cardinal fdefs)) in
-  let _ = if !debug then ignore (E.log "ok_to_replace: card uses = %d\n" (UD.VS.cardinal uses)) in
+  let _ = if !debug then E.log "ok_to_replace: card fdefs = %d\n" (UD.VS.cardinal fdefs) in
+  let _ = if !debug then E.log "ok_to_replace: card uses = %d\n" (UD.VS.cardinal uses) in
   verify_unmodified uses fdefs curiosh defiosh
 
 let useList = ref []
@@ -311,24 +311,24 @@ let ok_to_replace_with_incdec curiosh defiosh f id vi r =
 	  with Not_found -> RD.IOS.empty in
 	  let redefrhso = getDefRhs curid in
 	  (match redefrhso with
-	    None -> (if !debug then ignore (E.log "ok_to_replace: couldn't get rhs for redef: %d\n" curid);
+	    None -> (if !debug then E.log "ok_to_replace: couldn't get rhs for redef: %d\n" curid;
 		     None)
 	  | Some(redefrhs, _, redefiosh) ->
 	      let tmprdido = RD.iosh_singleton_lookup redefiosh vi in
 	      match tmprdido with
-		None -> (if !debug then ignore (E.log "ok_to_replace: conflicting defs of %s reach redef of %s\n" vi.vname rhsvi.vname);
+		None -> (if !debug then E.log "ok_to_replace: conflicting defs of %s reach redef of %s\n" vi.vname rhsvi.vname;
 			 None)
 	      | Some tmprdid ->
 		  if not (tmprdid = id) then
-		    (if !debug then ignore (E.log "ok_to_replace: initial def of %s doesn't reach redef of %s\n" vi.vname rhsvi.vname);
+		    (if !debug then E.log "ok_to_replace: initial def of %s doesn't reach redef of %s\n" vi.vname rhsvi.vname;
 		     None)
 		  else let redefios = try IH.find redefiosh rhsvi.vid
 		  with Not_found -> RD.IOS.empty in
 		  let curdef_stmt = try IH.find RD.ReachingDef.defIdStmtHash curid
 		  with Not_found -> E.s (E.error "ok_to_replace: couldn't find statement defining %d" curid) in
 		  if not (RD.IOS.compare defios redefios = 0) then
-		    (if !debug then ignore (E.log "ok_to_replace: different sets of definitions of %s reach the def of %s and the redef of %s\n"
-					      rhsvi.vname vi.vname rhsvi.vname);
+		    (if !debug then E.log "ok_to_replace: different sets of definitions of %s reach the def of %s and the redef of %s\n"
+					      rhsvi.vname vi.vname rhsvi.vname;
 		     None)
 		  else
 		    (match redefrhs with
@@ -336,22 +336,22 @@ let ok_to_replace_with_incdec curiosh defiosh f id vi r =
 			Some(PlusA) ->
 			  if num_uses () = 1 then
 			    Some(curdef_stmt.sid, curid, rhsvi, PlusA)
-			  else (if !debug then ignore (E.log "ok_to_replace: tmp used more than once\n");
+			  else (if !debug then E.log "ok_to_replace: tmp used more than once\n";
 				None)
 		      | Some(MinusA) ->
 			  if num_uses () = 1 then
 			    Some(curdef_stmt.sid, curid, rhsvi, MinusA)
-			  else (if !debug then ignore (E.log "ok_to_replace: tmp used more than once\n");
+			  else (if !debug then E.log "ok_to_replace: tmp used more than once\n";
 				None)
 		      | None ->
-			  (if !debug then ignore (E.log "ok_to_replace: redef isn't adding or subtracting one from itself\n");
+			  (if !debug then E.log "ok_to_replace: redef isn't adding or subtracting one from itself\n";
 			   None)
 		      | _ -> E.s (E.error "ok_to_replace: unexpected op in inc/dec info."))
-		    | _ -> (if !debug then ignore (E.log "ok_to_replace: redef a call\n");
+		    | _ -> (if !debug then E.log "ok_to_replace: redef a call\n";
 			    None)))
-      | _ -> (if !debug then ignore (E.log "ok_to_replace: %s has conflicting definitions\n" rhsvi.vname);
+      | _ -> (if !debug then E.log "ok_to_replace: %s has conflicting definitions\n" rhsvi.vname;
 	      None))
-  | _ -> (if !debug then ignore (E.log "ok_to_replace: rhs not of correct form\n");
+  | _ -> (if !debug then E.log "ok_to_replace: rhs not of correct form\n";
 	  None)
 
 (* A hash from variable ids to Call instruction
@@ -499,11 +499,11 @@ let iosh_get_useful_def iosh vi =
 	| _ -> true) ios
     in
     if not(RD.IOS.cardinal ios' = 1)
-    then (if !debug then ignore(E.log "iosh_get_useful_def: multiple different defs of %d:%s(%d)\n"
-				  vi.vid vi.vname (RD.IOS.cardinal ios'));
+    then (if !debug then E.log "iosh_get_useful_def: multiple different defs of %d:%s(%d)\n"
+				  vi.vid vi.vname (RD.IOS.cardinal ios');
 	  None)
     else RD.IOS.choose ios'
-  else (if !debug then ignore(E.log "iosh_get_useful_def: no def of %s reaches here\n" vi.vname);
+  else (if !debug then E.log "iosh_get_useful_def: no def of %s reaches here\n" vi.vname;
 	None)
 
 let ae_tmp_to_exp_change = ref false
@@ -511,8 +511,8 @@ let ae_tmp_to_exp eh sid vi fd nofrm =
   if nofrm || (check_forms vi.vname forms)
   then try begin
     let e = IH.find eh vi.vid in
-    if !debug then ignore(E.log "tmp_to_exp: changing %s to %a\n"
-			    vi.vname d_plainexp e);
+    if !debug then E.log "tmp_to_exp: changing %s to %a\n"
+			    vi.vname d_plainexp e;
     match e with
     | Const(CStr _)
     | Const(CWStr _) -> None (* don't fwd subst str lits *)
@@ -538,8 +538,8 @@ let ae_lval_to_exp ?(propStrings:bool = false) lvh sid lv fd nofrm =
 	      if propStrings then (Some e) else None
 	  | _ -> begin
 	      ae_lval_to_exp_change := true;
-	      if !debug then ignore(E.log "ae: replacing %a with %a\n"
-				      d_lval lv d_exp e);
+	      if !debug then E.log "ae: replacing %a with %a\n"
+				      d_lval lv d_exp e;
 	      Some e
 	  end
 	with Not_found -> None
@@ -554,8 +554,8 @@ let ae_lval_to_exp ?(propStrings:bool = false) lvh sid lv fd nofrm =
 	    if propStrings then (Some e) else None
 	| _ -> begin
 	    ae_lval_to_exp_change := true;
-	    if !debug then ignore(E.log "ae: replacing %a with %a\n"
-				    d_lval lv d_exp e);
+	    if !debug then E.log "ae: replacing %a with %a\n"
+				    d_lval lv d_exp e;
 	    Some e
 	end
       with Not_found -> None
@@ -573,16 +573,16 @@ let rd_tmp_to_exp iosh sid vi fd nofrm =
   if nofrm || (check_forms vi.vname forms)
   then let ido = iosh_get_useful_def iosh vi in
   match ido with None ->
-    if !debug then ignore(E.log "tmp_to_exp: non-single def: %s\n" vi.vname);
+    if !debug then E.log "tmp_to_exp: non-single def: %s\n" vi.vname;
     None
   | Some(id) -> let defrhs = time "getDefRhs" getDefRhs id in
     match defrhs with None ->
-      if !debug then ignore(E.log "tmp_to_exp: no def of %s\n" vi.vname);
+      if !debug then E.log "tmp_to_exp: no def of %s\n" vi.vname;
       None
     | Some(RD.RDExp(e) as r, dsid , defiosh) ->
 	if time "ok_to_replace" (ok_to_replace vi iosh sid defiosh dsid fd) r
 	then
-	  (if !debug then ignore(E.log "tmp_to_exp: changing %s to %a\n" vi.vname d_plainexp e);
+	  (if !debug then E.log "tmp_to_exp: changing %s to %a\n" vi.vname d_plainexp e;
 	   match e with
 	   | Const(CStr _)
 	   | Const(CWStr _) -> None
@@ -591,13 +591,13 @@ let rd_tmp_to_exp iosh sid vi fd nofrm =
 	       Some e
 	   end)
 	else
-	  (if !debug then ignore(E.log "tmp_to_exp: not ok to replace %s\n" vi.vname);
+	  (if !debug then E.log "tmp_to_exp: not ok to replace %s\n" vi.vname;
 	   None)
     | _ ->
-	if !debug then ignore(E.log "tmp_to_exp: rhs is call %s\n" vi.vname);
+	if !debug then E.log "tmp_to_exp: rhs is call %s\n" vi.vname;
 	None
   else
-    (if !debug then ignore(E.log "tmp_to_exp: %s didn't match form or nofrm\n" vi.vname);
+    (if !debug then E.log "tmp_to_exp: %s didn't match form or nofrm\n" vi.vname;
      None)
 
 let rd_fwd_subst data sid e fd nofrm =
@@ -694,12 +694,12 @@ class expTempElimClass (fd:fundec) = object (self)
 	  let riviho = getDefRhs id in
 	  (match riviho with
 	    Some(RD.RDExp(e) as r, dsid, defiosh) ->
-	      if !debug then ignore(E.log "Can I replace %s with %a?\n" vi.vname d_exp e);
+	      if !debug then E.log "Can I replace %s with %a?\n" vi.vname d_exp e;
 	      if ok_to_replace vi iosh sid defiosh dsid fd r
 	      then
-		(if !debug then ignore(E.log "Yes.\n");
+		(if !debug then E.log "Yes.\n";
 		 ChangeTo(e))
-	      else (if !debug then ignore(E.log "No.\n");
+	      else (if !debug then E.log "No.\n";
 		    DoChildren)
 	  | _ -> DoChildren)
       | _ -> DoChildren)
@@ -714,10 +714,10 @@ class expTempElimClass (fd:fundec) = object (self)
 	  | None -> let iviho = RD.getRDs sid in
 	    match iviho with
 	      Some(_,s,iosh) ->
-		(if !debug then ignore (E.log "Try to change %s outside of instruction.\n" vi.vname);
+		(if !debug then E.log "Try to change %s outside of instruction.\n" vi.vname;
 		 do_change iosh vi)
 	    | None ->
-		(if !debug then ignore (E.log "%s in statement w/o RD info\n" vi.vname);
+		(if !debug then E.log "%s in statement w/o RD info\n" vi.vname;
 		 DoChildren))
 	else DoChildren)
     | _ -> DoChildren
@@ -751,14 +751,14 @@ class incdecTempElimClass (fd:fundec) = object (self)
 	    Some(RD.RDExp(e) as r, _, defiosh) ->
 	      (match ok_to_replace_with_incdec iosh defiosh fd id vi r with
 		Some(curdef_stmt_id,redefid, rhsvi, b) ->
-		  (if !debug then ignore(E.log "No, but I can replace it with a post-inc/dec\n");
-		   if !debug then ignore(E.log "cdsi: %d redefid: %d name: %s\n"
-					   curdef_stmt_id redefid rhsvi.vname);
+		  (if !debug then E.log "No, but I can replace it with a post-inc/dec\n";
+		   if !debug then E.log "cdsi: %d redefid: %d name: %s\n"
+					   curdef_stmt_id redefid rhsvi.vname;
 		   IH.add incdecHash vi.vid (redefid, rhsvi, b);
 		   id_dh_add rhsvi.vid (curdef_stmt_id, redefid);
 		   DoChildren)
 	      | None ->
-		  (if !debug then ignore(E.log "No.\n");
+		  (if !debug then E.log "No.\n";
 		   DoChildren))
 	  | _ -> DoChildren)
       | _ -> DoChildren)
@@ -773,10 +773,10 @@ class incdecTempElimClass (fd:fundec) = object (self)
 	  | None -> let iviho = RD.getRDs sid in
 	    match iviho with
 	      Some(_,s,iosh) ->
-		(if !debug then ignore (E.log "Try to change %s outside of instruction.\n" vi.vname);
+		(if !debug then E.log "Try to change %s outside of instruction.\n" vi.vname;
 		 do_change iosh vi)
 	    | None ->
-		(if !debug then ignore (E.log "%s in statement w/o RD info\n" vi.vname);
+		(if !debug then E.log "%s in statement w/o RD info\n" vi.vname;
 		 DoChildren))
 	else DoChildren)
     | _ -> DoChildren
@@ -795,12 +795,12 @@ class callTempElimClass (fd:fundec) = object (self)
 	  let riviho = getDefRhs id in
 	  (match riviho with
 	    Some(RD.RDCall(i) as r, dsid, defiosh) ->
-	      if !debug then ignore(E.log "Can I replace %s with %a?\n" vi.vname d_instr i);
+	      if !debug then E.log "Can I replace %s with %a?\n" vi.vname d_instr i;
 	      if ok_to_replace vi iosh sid defiosh dsid fd r
-	      then (if !debug then ignore(E.log "Yes.\n");
+	      then (if !debug then E.log "Yes.\n";
 		    IH.add iioh vi.vid (Some(i));
 		    DoChildren)
-	      else (if !debug then ignore(E.log "No.\n");
+	      else (if !debug then E.log "No.\n";
 		    DoChildren)
 	  | _ -> DoChildren)
       | _ -> DoChildren)
@@ -818,10 +818,10 @@ class callTempElimClass (fd:fundec) = object (self)
 	    | None -> let iviho = RD.getRDs sid in
 	      match iviho with
 		Some(_,s,iosh) ->
-		  (if !debug then ignore (E.log "Try to change %s:%d outside of instruction.\n" vi.vname vi.vid);
+		  (if !debug then E.log "Try to change %s:%d outside of instruction.\n" vi.vname vi.vid;
 		   do_change iosh vi)
 	      | None ->
-		  (if !debug then ignore (E.log "%s in statement w/o RD info\n" vi.vname);
+		  (if !debug then E.log "%s in statement w/o RD info\n" vi.vname;
 		   DoChildren))
 	  else DoChildren)
     | _ -> DoChildren
@@ -832,13 +832,13 @@ class callTempElimClass (fd:fundec) = object (self)
        code elimination is performed before printing. *)
   method! vinst i =
     (* Need to copy this from rdVisitorClass because we are overriding *)
-    if !debug then ignore(E.log "rdVis: before %a, rd_dat_lst is %d long\n"
-			    d_instr i (List.length rd_dat_lst));
+    if !debug then E.log "rdVis: before %a, rd_dat_lst is %d long\n"
+			    d_instr i (List.length rd_dat_lst);
     (try
       cur_rd_dat <- Some(List.hd rd_dat_lst);
       rd_dat_lst <- List.tl rd_dat_lst
     with Failure _ ->
-      if !debug then ignore(E.log "rdVis: il rd_dat_lst mismatch\n"));
+      if !debug then E.log "rdVis: il rd_dat_lst mismatch\n");
     match i with
       Set((Var vi,off),_,_,_) ->
 	if IH.mem iioh vi.vid
@@ -874,9 +874,9 @@ let is_volatile vi =
     List.exists (function (Attr("volatile",_)) -> true
       | _ -> false) (typeAttrs vi.vtype) in
   if !debug && (vi_vol || typ_vol) then
-    ignore(E.log "unusedRemover: %s is volatile\n" vi.vname);
+    E.log "unusedRemover: %s is volatile\n" vi.vname;
   if !debug && not(vi_vol || typ_vol) then
-    ignore(E.log "unusedRemover: %s is not volatile\n" vi.vname);
+    E.log "unusedRemover: %s is not volatile\n" vi.vname;
   vi_vol || typ_vol
 
 
@@ -903,7 +903,7 @@ class unusedRemoverClass : cilVisitor = object(self)
     let unused = List.fold_left (fun un vi ->
       if UD.VS.mem vi used
       then un
-      else (if !debug then ignore (E.log "unusedRemoverClass: %s is unused\n" vi.vname);
+      else (if !debug then E.log "unusedRemoverClass: %s is unused\n" vi.vname;
 	UD.VS.add vi un)) UD.VS.empty f.slocals in
 
     (* a filter function for picking out
@@ -942,21 +942,21 @@ class unusedRemoverClass : cilVisitor = object(self)
 	match findf_in_pl stm.sid pl with (sid,redefid)::l ->
 	  let rhso = getDefRhs redefid in
 	  (match rhso with
-	    None -> (if !debug then ignore (E.log "check_incdec: couldn't find rhs for def %d\n" redefid);
+	    None -> (if !debug then E.log "check_incdec: couldn't find rhs for def %d\n" redefid;
 		     false)
 	  | Some(rhs, _, indiosh) ->
 	      (match rhs with
-		RD.RDCall _ -> (if !debug then ignore (E.log "check_incdec: rhs not an expression\n");
+		RD.RDCall _ -> (if !debug then E.log "check_incdec: rhs not an expression\n";
 				false)
 	      | RD.RDExp e' ->
 		  if Util.equals e e' then true
-		  else (if !debug then ignore (E.log "check_incdec: rhs of %d: %a, and needed redef %a not equal\n"
-						 redefid d_plainexp e' d_plainexp e);
+		  else (if !debug then E.log "check_incdec: rhs of %d: %a, and needed redef %a not equal\n"
+						 redefid d_plainexp e' d_plainexp e;
 			false)))
-	| [] -> (if !debug then ignore (E.log "check_incdec: current statement not in list: %d. %s = %a\n"
-					  stm.sid vi.vname d_exp e);
+	| [] -> (if !debug then E.log "check_incdec: current statement not in list: %d. %s = %a\n"
+					  stm.sid vi.vname d_exp e;
 		 false)
-      else (if !debug then ignore (E.log "check_incdec: %s not in idDefHash\n" vi.vname);
+      else (if !debug then E.log "check_incdec: %s not in idDefHash\n" vi.vname;
 	    false)
     in
 

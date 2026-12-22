@@ -158,7 +158,7 @@ and cfgStmt (s: stmt) (next:stmt option) (break:stmt option) (cont:stmt option)
   s.sid <- !start_id;
   nodeList := s :: !nodeList; (* Future traversals can be made in linear time. e.g.  *)
   if s.succs <> [] then begin
-    (*E.s*)ignore (bug "CFG must be cleared before being computed!");
+    (*E.s*)bug "CFG must be cleared before being computed!";
 	raise (Failure "CFG bug")
   end;
   let addSucc (n: stmt) =
@@ -295,9 +295,9 @@ let d_cfgnode () (s : stmt) =
 let printCfgChannel (chan : out_channel) (fd : fundec) =
   let pnode (s:stmt) = fprintf chan "%a\n" d_cfgnode s in
     begin
-      ignore (fprintf chan "digraph CFG_%s {\n" fd.svar.vname);
+      fprintf chan "digraph CFG_%s {\n" fd.svar.vname;
       forallStmts pnode fd;
-      ignore(fprintf chan  "}\n");
+      fprintf chan  "}\n";
     end
 
 (** Print control flow graph (in dot form) for fundec to file *)

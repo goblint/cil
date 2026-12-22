@@ -50,7 +50,7 @@ type outfile =
       (* Processign of output file arguments *)
 let openFile (what: string) (takeit: outfile -> unit) (fl: string) =
   if !E.verboseFlag then
-    ignore (Printf.printf "Setting %s to %s\n" what fl);
+    Printf.printf "Setting %s to %s\n" what fl;
   (try takeit { fname = fl;
                 fchan = open_out fl }
   with _ ->
@@ -214,9 +214,9 @@ let options : (string * Arg.spec * string) list =
        Cil.envMachine := Some (Machdepenv.modelParse machineModel);
      with
        Not_found ->
-	 ignore (E.error "CIL_MACHINE environment variable is not set")
+	 E.error "CIL_MACHINE environment variable is not set"
      | Failure msg ->
-	 ignore (E.error "CIL_MACHINE machine model is invalid: %s" msg)),
+	 E.error "CIL_MACHINE machine model is invalid: %s" msg),
    " Use machine model specified in CIL_MACHINE environment variable";
 
     "--ignore-merge-conflicts",
