@@ -233,7 +233,7 @@ and print_decl (n: string) = function
       print_decl n d;
       print "[";
       print_attributes al;
-      if e <> NOTHING then print_expression e;
+      Option.iter print_expression e;
       print "]"
   | PROTO(d, args, isva) ->
       comprint "proto(";
@@ -277,13 +277,13 @@ and print_enum_items items =
     print_commas
       true
       (fun (id, attrs, exp, loc) -> print id;
-	if exp = NOTHING then ()
-	else begin
+	match exp with
+  | None -> ()
+  | Some exp ->
 	  space ();
     print_attributes attrs;
 	  print "= ";
-	  print_expression exp
-	end)
+	  print_expression exp)
       items;
     unindent ();
     print "} ";
@@ -362,7 +362,6 @@ and print_old_params pars ell =
 *)
 and get_operator exp =
   match exp with
-    NOTHING -> ("", 16)
   | PAREN exp -> ("", 16)
   | UNARY (op, _) ->
       (match op with
@@ -467,7 +466,6 @@ and print_expression (exp: expression) = print_expression_level 1 exp
 and print_expression_level (lvl: int) (exp : expression) =
   let (txt, lvl') = get_operator exp in
   let _ = match exp with
-    NOTHING -> ()
   | PAREN exp -> print "("; print_expression exp; print ")"
   | UNARY (op, exp') ->
       (match op with
@@ -491,7 +489,7 @@ and print_expression_level (lvl: int) (exp : expression) =
       print_expression_level 2 exp1;
       space ();
       print "? ";
-      print_expression_level 2 exp2;
+      Option.iter (print_expression_level 2) exp2;
       space ();
       print ": ";
       print_expression_level 2 exp3;
@@ -656,13 +654,13 @@ and print_statement stat =
       setLoc(loc);
       printl ["for";"("];
       (match fc1 with
-        FC_EXP exp1 -> print_expression_level 0 exp1; print ";"
+        FC_EXP exp1 -> Option.iter (print_expression_level 0) exp1; print ";"
       | FC_DECL dec1 -> print_def dec1);
       space ();
-      print_expression_level 0 exp2;
+      Option.iter (print_expression_level 0) exp2;
       print ";";
       space ();
-      print_expression_level 0 exp3;
+      Option.iter (print_expression_level 0) exp3;
       print ")";
       print_substatement stat
   | BREAK (loc)->
@@ -674,11 +672,11 @@ and print_statement stat =
   | RETURN (exp, loc, eloc) ->
       setLoc(loc);
       print "return";
-      if exp = NOTHING
-      then ()
-      else begin
-	print " ";
-	print_expression_level 1 exp
+      begin match exp with
+        | None -> ()
+        | Some exp ->
+          print " ";
+          print_expression_level 1 exp
       end;
       print ";";
       new_line ()

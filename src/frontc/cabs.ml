@@ -134,7 +134,7 @@ and decl_type =
                                              contain attributes for the
                                              identifier or attributes for the
                                              enclosing type.  *)
- | ARRAY of decl_type * attribute list * expression
+ | ARRAY of decl_type * attribute list * expression option
                                           (* Prints "decl [ attrs exp ]".
                                              decl is never a PTR. *)
  | PTR of attribute list * decl_type      (* Prints "* attrs decl" *)
@@ -173,7 +173,7 @@ and init_name = name * init_expression
 and single_name = specifier * name
 
 
-and enum_item = string * attribute list * expression * cabsloc
+and enum_item = string * attribute list * expression option * cabsloc
 
 (*
 ** Declaration definition (at toplevel)
@@ -226,11 +226,11 @@ and statement =
  | IF of expression * statement * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
  | WHILE of expression * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
  | DOWHILE of expression * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
- | FOR of for_clause * cabsloc * expression * cabsloc * expression * cabsloc * statement * cabsloc * cabsloc
+ | FOR of for_clause * cabsloc * expression option * cabsloc * expression option * cabsloc * statement * cabsloc * cabsloc
    (* for_clause, for_clause_loc, condition, condition_loc, increment, increment_loc, body, loop_loc, expr_loc *)
  | BREAK of cabsloc
  | CONTINUE of cabsloc
- | RETURN of expression * cabsloc * cabsloc (* second cabsloc is just for expression *)
+ | RETURN of expression option * cabsloc * cabsloc (* second cabsloc is just for expression *)
  | SWITCH of expression * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
  | CASE of expression * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
  | CASERANGE of expression * expression * statement * cabsloc * cabsloc (* second cabsloc is just for expression *)
@@ -246,7 +246,7 @@ and statement =
           cabsloc
 
 and for_clause =
-   FC_EXP of expression
+   FC_EXP of expression option
  | FC_DECL of definition
 
 (*
@@ -266,11 +266,10 @@ and unary_operator =
   | PREINCR | PREDECR | POSINCR | POSDECR
 
 and expression =
-    NOTHING
   | UNARY of unary_operator * expression
   | LABELADDR of string  (* GCC's && Label *)
   | BINARY of binary_operator * expression * expression
-  | QUESTION of expression * expression * expression
+  | QUESTION of expression * expression option * expression
 
    (* A CAST can actually be a constructor expression *)
   | CAST of (specifier * decl_type) * init_expression
