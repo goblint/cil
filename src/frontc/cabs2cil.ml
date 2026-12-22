@@ -4903,8 +4903,12 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
           ignore (warn "COMMA in constant");
         let rec loop sofar: expression list -> a = function
             [e] ->
-              let (se, e', t') = doExp false e AExpLeaveArrayFun in (* Pass on the action *)
-              finishExp (sofar @@ se) e' t'
+              begin match what, doExp false e what with (* Pass on the action *)
+                | ADrop, se -> sofar @@ se (* TODO: Should finishExpChunk here and below? *)
+                | ASet _, (se, e', t') -> (sofar @@ se, e', t')
+                | AExp _, (se, e', t') -> (sofar @@ se, e', t')
+                | AExpLeaveArrayFun, (se, e', t') -> (sofar @@ se, e', t')
+              end
 (*
               finishExp (sofar @@ se) e' t' (* does not hurt to do it twice.
                                                GN: it seems it does *)
