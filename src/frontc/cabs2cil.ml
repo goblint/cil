@@ -1325,10 +1325,10 @@ class registerLabelsVisitor = object
 end
 
 (**** EXP actions ***)
-type expAction =
-    ADrop                               (* Drop the result. Only the
+type 'a expAction =
+    ADrop: chunk expAction                              (* Drop the result. Only the
                                            side-effect is interesting *)
-  | ASet of lval * typ                  (* Put the result in a given lval,
+  | ASet: lval * typ -> (chunk * exp * typ) expAction                  (* Put the result in a given lval,
                                            provided it matches the type. The
                                            type is the type of the lval.
                                            The location of lval is guaranteed
@@ -1336,7 +1336,7 @@ type expAction =
                                            e.g. p[p[0]] when p[0] is initially
                                            0, so the location won't change
                                            after assignment. *)
-  | AExp of typ option                  (* Return the exp as usual.
+  | AExp: typ option -> (chunk * exp * typ) expAction                  (* Return the exp as usual.
                                            Optionally we can specify an
                                            expected type. This is useful for
                                            constants. The expected type is
@@ -1345,10 +1345,11 @@ type expAction =
                                            expression has that type.You must
                                            use a doCast afterwards to make
                                            sure. *)
-  | AExpLeaveArrayFun                   (* Do it like an expression, but do
+  | AExpLeaveArrayFun: (chunk * exp * typ) expAction                   (* Do it like an expression, but do
                                            not convert arrays of functions
                                            into pointers *)
 
+type expAction' = ExpAction: 'a expAction -> expAction'
 
 (*** Result of compiling conditional expressions *)
 type condExpRes =
@@ -3551,9 +3552,9 @@ and isIntegerConstant (aexp) : int option =
 
      (* Process an expression and in the process do some type checking,
         extract the effects as separate statements  *)
-and doExp (asconst: bool)   (* This expression is used as a constant *)
+and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (asconst: bool)   (* This expression is used as a constant *)
           (e: A.expression)
-          (what: expAction) : (chunk * exp * typ) =
+          (what: a expAction) : a ->
   (* A subexpression of array type is automatically turned into StartOf(e).
      Similarly an expression of function type is turned into AddrOf. So
      essentially doExp should never return things of type TFun or TArray *)
@@ -3568,25 +3569,26 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                d_plainexp e)
     | _ -> e, t
   in
+  let finishExpChunk = SynthetizeLoc.doChunkTail in
   let finishExpSet lv lvt se e t =
     (* See if the set was done already *)
     match e with
       Lval(lv') when lv == lv' ->
-        (SynthetizeLoc.doChunkTail se, e, t)
+        (finishExpChunk se, e, t)
     | _ ->
         let (e', t') = processArrayFun e t in
         let (t'', e'') = castTo ~kind:Implicit t' lvt e' in (* C11 6.5.16.1.2 *)
 (*
         ignore (E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'');
 *)
-        (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
+        (finishExpChunk (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
   in
   (* Before we return we call finishExp *)
-  let finishExp (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
+  let finishExp (se: chunk) (e: exp) (t: typ) : a =
     match what with
-      ADrop -> (SynthetizeLoc.doChunkTail se, e, t)
+      ADrop -> finishExpChunk se
     | AExpLeaveArrayFun ->
-        (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
+        (finishExpChunk se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
                       construct *)
     | AExp _ ->
@@ -3595,7 +3597,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         ignore (E.log "finishExp: e'=%a, t'=%a\n"
            d_exp e' d_type t');
 *)
-        (SynthetizeLoc.doChunkTail se, e', t')
+        (finishExpChunk se, e', t')
 
     | ASet (lv, lvt) -> finishExpSet lv lvt se e t
   in
@@ -3624,10 +3626,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   try
     match e with
     | A.PAREN e -> E.s (bug "stripParen")
-    | A.NOTHING when what = ADrop -> finishExp empty (integer 0) intType
-    | A.NOTHING ->
+    | A.NOTHING -> begin
+      match what with
+      | ADrop -> finishExpChunk empty
+      | _ ->
         let res = Const(CStr ("exp_nothing", No_encoding)) in
         finishExp empty res (typeOf res)
+    end
 
     (* Do the potential lvalues first *)
     | A.VARIABLE n -> begin
@@ -3997,7 +4002,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           match what with
             AExp (Some _) -> AExp (Some typ)
           | AExp None -> what
-          | ADrop | AExpLeaveArrayFun -> what
+          | ADrop -> AExpLeaveArrayFun
+          | AExpLeaveArrayFun -> what
           | ASet (lv, lvt) ->
               (* If the cast from typ to lvt would be dropped, then we
                  continue with a Set *)
@@ -4051,9 +4057,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           end
         in
         let (t'', e'') =
-          match typ with
-            TVoid _ when what' = ADrop -> (t', e') (* strange GNU thing *)
-          |  _ ->
+          match typ, what with
+            TVoid _, ADrop -> (t', e') (* strange GNU thing *)
+          |  _, _ ->
               (* Do this to check the cast, unless we are sure that we do not
                  need the check. *)
               let newtyp, newexp =
@@ -4226,13 +4232,14 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              in
              let tresult, opresult = doBinOp uop' e' t one intType in
              let se', result =
-               if what <> ADrop then
+               match what with
+               | ADrop -> 
+                 se, e'
+               | _ ->
                  let descr = (dd_exp () e')
                              ++ (if uop = A.POSINCR then text "++" else text "--") in
                  let tmp = newTempVar descr true t in
                  se +++ (Set(var tmp, e', !currentLoc, !currentExpLoc)), Lval(var tmp)
-               else
-                 se, e'
              in
              finishExp
                (se' +++ (Set(lv, makeCastT ~kind:Implicit ~e:opresult ~oldt:tresult ~newt:(typeOfLval lv), (* C11 6.5.2.4.2 *)
@@ -4483,7 +4490,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           (* Replace call to builtin nan with computation yielding NaN *)
           let onef = Const(CReal(0.0,FDouble,None)) in
           let zerodivzero = mkCast ~kind:Internal ~e:(BinOp(Div,onef,onef,doubleType)) ~newt:resType in
-          (empty,zerodivzero,resType)
+          finishExp empty zerodivzero resType (* TODO: is finishExp right? *)
         else (
         (* If the "--forceRLArgEval" flag was used, make sure
           we evaluate args right-to-left.
@@ -4550,7 +4557,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         let pf: exp ref = ref f'' in (* function to call *)
         let pargs: exp list ref = ref args' in (* arguments *)
         let pis__builtin_va_arg: bool ref = ref false in
-        let pwhat: expAction ref = ref what in (* what to do with result *)
+        let pwhat: expAction' ref = ref (ExpAction what) in (* what to do with result *)
 
         let pres: exp ref = ref zero in (* If we do not have a call, this is the result *)
         let prestype: typ ref = ref intType in
@@ -4655,10 +4662,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       (* Make a variable of the desired type *)
                       let destlv, destlvtyp =
                         match !pwhat with
-                        | ASet (lv, lvt) -> lv, lvt
+                        | ExpAction (ASet (lv, lvt)) -> lv, lvt
                         | _ -> var (newTempVar nil true resTyp), resTyp
                       in
-                      pwhat := (ASet (destlv, destlvtyp));
+                      pwhat := ExpAction (ASet (destlv, destlvtyp));
                       pis__builtin_va_arg := true;
                     end
                   | _ -> ignore (warn "Invalid call to %s" fv.vname);
@@ -4867,15 +4874,15 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             prestype := t
           in
           match !pwhat with
-          | ADrop -> addCall None zero intType
-          | ASet(lv, vtype) when !doCollapseCallCast || (Util.equals (typeSig vtype) (typeSig !resType')) ->
+          | ExpAction ADrop -> addCall None zero intType
+          | ExpAction ASet(lv, vtype) when !doCollapseCallCast || (Util.equals (typeSig vtype) (typeSig !resType')) ->
               (* We can assign the result directly to lv *)
               addCall (Some lv) (Lval(lv)) vtype
           | _ -> begin
               let restype'' =
                 match !pwhat with
-                  AExp (Some t) when !doCollapseCallCast -> t
-                | ASet (_, t) when !pis__builtin_va_arg -> t
+                | ExpAction (AExp (Some t)) when !doCollapseCallCast -> t
+                | ExpAction (ASet (_, t)) when !pis__builtin_va_arg -> t
                 | _ -> !resType'
               in
               let descr = dprintf "%a(%a)" dd_exp !pf (docList ~sep:(text ", ") (dd_exp ())) !pargs in
@@ -4894,33 +4901,38 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
     | A.COMMA el ->
         if asconst then
           ignore (warn "COMMA in constant");
-        let rec loop sofar = function
+        let rec loop sofar: expression list -> a = function
             [e] ->
-              let (se, e', t') = doExp false e what in (* Pass on the action *)
-              (sofar @@ se, e', t')
+              begin match what, doExp false e what with (* Pass on the action *)
+                | ADrop, se -> sofar @@ se (* TODO: Should finishExpChunk here and below? *)
+                | ASet _, (se, e', t') -> (sofar @@ se, e', t')
+                | AExp _, (se, e', t') -> (sofar @@ se, e', t')
+                | AExpLeaveArrayFun, (se, e', t') -> (sofar @@ se, e', t')
+              end
 (*
               finishExp (sofar @@ se) e' t' (* does not hurt to do it twice.
                                                GN: it seems it does *)
 *)
           | e :: rest ->
-              let (se, _, _) = doExp false e ADrop in
+              let se = doExp false e ADrop in
               loop (sofar @@ se) rest
           | [] -> E.s (error "empty COMMA expression")
         in
         loop empty el
 
-    | A.QUESTION (e1,e2,e3) when what = ADrop ->
+    | A.QUESTION (e1,e2,e3) -> begin
+      match what with
+      | ADrop ->
         if asconst then
           ignore (warn "QUESTION with ADrop in constant");
-        let (se3,_,_) = doExp false e3 ADrop in
+        let se3 = doExp false e3 ADrop in
         let se2 =
           match e2 with
             A.NOTHING -> skipChunk
-          | _ -> let (se2,_,_) = doExp false e2 ADrop in se2
+          | _ -> let se2 = doExp false e2 ADrop in se2
         in
-        finishExp (doCondition asconst e1 se2 se3) zero intType
-
-    | A.QUESTION (e1, e2, e3) -> begin (* what is not ADrop *)
+        finishExpChunk (doCondition asconst e1 se2 se3)
+      | _ -> begin (* what is not ADrop *)
         (* Compile the conditional expression *)
         let ce1 = doCondExp asconst e1 in
         (* Now we must find the type of both branches, in order to compute
@@ -4990,6 +5002,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                                     se3 (snd (castTo ~kind:ConditionalConversion t3 tresult e3')) tresult in
                 finishExp (doCondition asconst e1 se2 se3) (Lval(lv)) tresult
         end
+      end
 
 (*
         (* Do these only to collect the types  *)
@@ -5072,8 +5085,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           | _ ->
               try findLastComputation (List.rev b.A.bstmts), false
               with Not_found ->
-                E.s (error "Cannot find COMPUTATION in GNU.body")
-                  (*                A.NOP cabslu, true *)
+                (* E.s (error "Cannot find COMPUTATION in GNU.body 1") *)
+                                 A.NOP cabslu, true
         in
         (* Prepare some data to be filled by doExp *)
         let data : (exp * typ) option ref = ref None in
@@ -5084,7 +5097,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         gnu_body_result := old_gnu;
         match !data with
           None when isvoidbody -> finishExp se zero voidType
-        | None -> E.s (bug "Cannot find COMPUTATION in GNU.body")
+        | None -> E.s (bug "Cannot find COMPUTATION in GNU.body 2")
         | Some (e, t) -> finishExp se e t
     end
 
@@ -5133,10 +5146,10 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         (* TODO: error when multiple compatible associations or defaults even when unused? *)
 
         begin match al_compatible with
-          | [(_, ae)] -> doExp false ae (AExp None)
+          | [(_, ae)] -> doExp false ae what
           | [] ->
             begin match al_default with
-              | [(_, ae)] -> doExp false ae (AExp None)
+              | [(_, ae)] -> doExp false ae what
               | [] -> E.s (error "No compatible associations or default in generic")
               | _ -> E.s (error "Multiple defaults in generic")
             end
@@ -5146,8 +5159,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   with e when continueOnError -> begin
     (*ignore (E.log "error in doExp (%s)" (Printexc.to_string e));*)
     E.hadErrors := true;
-    (s2c (dStmt (dprintf "booo_exp(%t)" d_thisloc) !currentLoc),
-     integer 0, intType)
+    finishExp (s2c (dStmt (dprintf "booo_exp(%t)" d_thisloc) !currentLoc))
+     (integer 0) intType
   end
 
 (* bop is always the arithmetic version. Change it to the appropriate pointer
@@ -5366,7 +5379,7 @@ and doCondition (isconst: bool) (* If we are in constants, we do our best to
                 (st: chunk)
                 (sf: chunk) : chunk =
   if (!Cil.removeBranchingOnConstants || isconst) && isEmpty st && isEmpty sf then
-    let se,_,_ = doExp isconst e ADrop in se
+    let se = doExp isconst e ADrop in se
   else
     compileCondExp isconst (doCondExp isconst e) st sf
 
@@ -6922,7 +6935,7 @@ and doStatement (s : A.statement) : chunk =
           data := Some (e', t');      (* Record the result *)
           s'
         end else
-          let (s', _, _) = doExp false e ADrop in
+          let s' = doExp false e ADrop in
             (* drop the side-effect free expression *)
             (* And now do some peep-hole optimizations *)
           s'
@@ -6975,10 +6988,10 @@ and doStatement (s : A.statement) : chunk =
         currentLoc := loc'; (* For loop statement location is not synthetic (see se1 comment below). *)
         currentExpLoc := SynthetizeLoc.doLoc fc_loc';
         enterScope (); (* Just in case we have a declaration *)
-        let (se1, _, _) =
+        let se1 =
           match fc1 with
             FC_EXP e1 -> doExp false e1 ADrop
-          | FC_DECL d1 -> (doDecl false false d1, zero, voidType) (* doDecl may modify currentLoc and currentExpLoc! *)
+          | FC_DECL d1 -> doDecl false false d1 (* doDecl may modify currentLoc and currentExpLoc! *)
         in
         (* First instruction (assignment) in for loop initializer has non-synthetic statement location before for loop.
            Its expression location inside for loop parentheses is synthetic.
@@ -6987,7 +7000,7 @@ and doStatement (s : A.statement) : chunk =
         (* Reset both locations due to doDecl (see above). *)
         currentLoc := loc'; (* TODO: Why is statement location not synthetic here? Not needed? *)
         currentExpLoc := SynthetizeLoc.doLoc e3_loc';
-        let (se3, _, _) = doExp false e3 ADrop in (* doExp does doChunkTail *)
+        let se3 = doExp false e3 ADrop in (* doExp does doChunkTail *)
         let se3 = SynthetizeLoc.doChunkHead se3 in (* So just doChunkHead is enough *)
         startLoop false;
         (* TODO: Are these locations ever used in doStatement? Why not synthetic? *)
@@ -7039,7 +7052,7 @@ and doStatement (s : A.statement) : chunk =
         (* Sometimes we return the result of a void function call *)
         if isVoidType !currentReturnType then begin
           ignore (warnOpt "Return statement with a value in function returning void");
-          let (se, _, _) = doExp false e ADrop in
+          let se = doExp false e ADrop in
           se @@ returnChunk None loc' eloc'
         end else begin
 	  let rt =
