@@ -842,6 +842,7 @@ module BlockChunk =
         {l with synthetic = true}
 
       let doInstr: instr -> instr = function
+        | Pure (e, loc, eloc) -> Pure (e, doLoc loc, doLoc eloc)
         | Set (l, e, loc, eloc) -> Set (l, e, doLoc loc, doLoc eloc)
         | VarDecl (v, loc) -> VarDecl (v, doLoc loc)
         | Call (l, f, a, loc, eloc) -> Call (l, f, a, doLoc loc, doLoc eloc)
@@ -937,6 +938,7 @@ module BlockChunk =
           c
 
       let eDoInstr: instr -> instr = function
+        | Pure (e, loc, eloc) -> Pure (e, loc, doLoc eloc)
         | Set (l, e, loc, eloc) -> Set (l, e, loc, doLoc eloc)
         | VarDecl (v, loc) -> VarDecl (v, loc)
         | Call (l, f, a, loc, eloc) -> Call (l, f, a, loc, doLoc eloc)
@@ -1326,8 +1328,9 @@ end
 
 (**** EXP actions ***)
 type expAction =
-    ADrop                               (* Drop the result. Only the
+  | ADropFull                           (* Drop the result. Only the
                                            side-effect is interesting *)
+  | ADrop                               (* Keep the result as pure expression. *)
   | AType                               (* Only the type of the result
                                            is interesting.  *)
   | ASet of lval * typ                  (* Put the result in a given lval,
@@ -3574,8 +3577,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   let finishExp ?(newWhat=what)
                 (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
     match newWhat with
-      ADrop
-    | AType -> (SynthetizeLoc.doChunkTail se, e, t)
+    | ADrop -> (SynthetizeLoc.doChunkTail (se +++ (Pure (e, !currentLoc, !currentExpLoc))), e, t)
+    | ADropFull | AType -> (SynthetizeLoc.doChunkTail se, e, t)
     | AExpLeaveArrayFun ->
         (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
@@ -3627,10 +3630,13 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
   try
     match e with
     | A.PAREN e -> E.s (bug "stripParen")
-    | A.NOTHING when what = ADrop -> finishExp empty (integer 0) intType
     | A.NOTHING ->
-        let res = Const(CStr ("exp_nothing", No_encoding)) in
-        finishExp empty res (typeOf res)
+      begin match what with
+        | ADropFull | ADrop -> finishExp ~newWhat:ADropFull empty (integer 0) intType
+        | _ ->
+          let res = Const(CStr ("exp_nothing", No_encoding)) in
+          finishExp empty res (typeOf res)
+      end
 
     (* Do the potential lvalues first *)
     | A.VARIABLE n -> begin
@@ -4000,7 +4006,8 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           match what with
             AExp (Some _) -> AExp (Some typ)
           | AExp None -> what
-          | ADrop | AType | AExpLeaveArrayFun -> what
+          | ADropFull | ADrop -> ADropFull (* Turn ADrop into ADropFull for recursive call. Otherwise both the recursive call and finishExp will add a Pure instruction with the same expression. *)
+          | AType | AExpLeaveArrayFun -> what
           | ASet (lv, lvt) ->
               (* If the cast from typ to lvt would be dropped, then we
                  continue with a Set *)
@@ -4054,9 +4061,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           end
         in
         let (t'', e'') =
-          match typ with
-            TVoid _ when what' = ADrop -> (t', e') (* strange GNU thing *)
-          |  _ ->
+          match typ, what' with
+          | TVoid _, (ADropFull | ADrop) -> (t', e') (* strange GNU thing *)
+          | _, _ ->
               (* Do this to check the cast, unless we are sure that we do not
                  need the check. *)
               let newtyp, newexp =
@@ -4190,7 +4197,11 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                | _ -> E.s (error "Expected lval for ++ or --")
              in
              let tresult, result = doBinOp uop' e' t one intType in
-             finishExp (se +++ (Set(lv, makeCastT ~kind:Implicit ~e:result ~oldt:tresult ~newt:t, (* C11 6.5.2.4.2 *)
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
+             finishExp ~newWhat (se +++ (Set(lv, makeCastT ~kind:Implicit ~e:result ~oldt:tresult ~newt:t, (* C11 6.5.2.4.2 *)
                                     !currentLoc, !currentExpLoc)))
                e'
                t
@@ -4229,15 +4240,19 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
              in
              let tresult, opresult = doBinOp uop' e' t one intType in
              let se', result =
-               if what <> ADrop && what <> AType then
+               match what with
+               | ADropFull | ADrop | AType -> se, e'
+               | _ ->
                  let descr = (dd_exp () e')
                              ++ (if uop = A.POSINCR then text "++" else text "--") in
                  let tmp = newTempVar descr true t in
                  se +++ (Set(var tmp, e', !currentLoc, !currentExpLoc)), Lval(var tmp)
-               else
-                 se, e'
              in
-             finishExp
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
+             finishExp ~newWhat
                (se' +++ (Set(lv, makeCastT ~kind:Implicit ~e:opresult ~oldt:tresult ~newt:(typeOfLval lv), (* C11 6.5.2.4.2 *)
                              !currentLoc, !currentExpLoc)))
                result
@@ -4281,7 +4296,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e2; lv := tmp; use tmp as the result
                 Test: small1/assign.c *)
              let needsTemp = match what, lv with
-                 (ADrop|AType), _ -> false
+                 (ADropFull|ADrop|AType), _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
@@ -4295,7 +4310,11 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                  lv, empty
              in
              let (se2, e'', t'') = doExp false e2 (ASet(tmplv, lvt)) in
-             finishExp (se1 @@ se2 @@ se3) (Lval tmplv) lvt
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
+             in
+             finishExp ~newWhat (se1 @@ se2 @@ se3) (Lval tmplv) lvt
            end
         | _ -> E.s (error "Invalid left operand for ASSIGN")
     end
@@ -4361,22 +4380,26 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                    tmp := e1 bop e2; lv := tmp; use tmp as the result
                 Test: small1/compound2.c *)
              let needsTemp = match what, lv1 with
-                 (ADrop|AType), _ -> false
+                 (ADropFull|ADrop|AType), _ -> false
                | _, (Mem e, off) -> not (isConstant e)
                                     || not (isConstantOffset off)
                | _, (Var _, off) -> not (isConstantOffset off)
+             in
+             let newWhat = match what with
+               | ADrop -> ADropFull
+               | what -> what
              in
              (* The type of the result is the type of the left-hand side  *)
              if needsTemp then
                let descr = (dd_lval () lv1) in
                let tmp = var (newTempVar descr true tresult') in
-               finishExp (se1 @@ se2 +++
+               finishExp ~newWhat (se1 @@ se2 +++
                (Set(tmp, result', !currentLoc, !currentExpLoc)) +++
                (Set(lv1, Lval tmp, !currentLoc, !currentExpLoc)))
                (Lval tmp)
                t1
              else
-             finishExp (se1 @@ se2 +++
+             finishExp ~newWhat (se1 @@ se2 +++
                         (Set(lv1, result', !currentLoc, !currentExpLoc)))
                e1'
                t1
@@ -4852,6 +4875,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
 
         (* Now we must finish the call *)
+        let pwhat' = ref what in
         if !piscall then begin
           let addCall (calldest: lval option) (res: exp) (t: typ) =
 	          let prev = !prechunk () in
@@ -4870,7 +4894,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             prestype := t
           in
           match !pwhat with
-          | ADrop -> addCall None zero intType
+          | ADropFull | ADrop ->
+            pwhat' := ADropFull;
+            addCall None zero intType
           | AType -> prestype := !resType'
           | ASet(lv, vtype) when !doCollapseCallCast || (Util.equals (typeSig vtype) (typeSig !resType')) ->
               (* We can assign the result directly to lv *)
@@ -4892,7 +4918,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           end
         end;
 
-        finishExp (!prechunk ()) !pres !prestype)
+        finishExp ~newWhat:!pwhat' (!prechunk ()) !pres !prestype)
 
 
     | A.COMMA el ->
@@ -4913,7 +4939,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         in
         loop empty el
 
-    | A.QUESTION (e1,e2,e3) when what = ADrop ->
+    | A.QUESTION (e1,e2,e3) when what = ADrop || what = ADropFull ->
         if asconst then
           ignore (warn "QUESTION with ADrop in constant");
         let (se3,_,_) = doExp false e3 ADrop in
@@ -4922,7 +4948,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             A.NOTHING -> skipChunk
           | _ -> let (se2,_,_) = doExp false e2 ADrop in se2
         in
-        finishExp (doCondition asconst e1 se2 se3) zero intType
+        finishExp ~newWhat:ADropFull (doCondition asconst e1 se2 se3) zero intType
 
     | A.QUESTION (e1, e2, e3) -> begin (* what is not ADrop *)
         (* Compile the conditional expression *)
@@ -5071,7 +5097,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
         let old_gnu = ! gnu_body_result in
         let lastComp, isvoidbody =
           match what with
-            ADrop -> (* We are dropping the result *)
+          | ADropFull | ADrop -> (* We are dropping the result *)
               A.NOP cabslu, true
           | _ ->
               try findLastComputation (List.rev b.A.bstmts), false
@@ -5087,7 +5113,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 
         gnu_body_result := old_gnu;
         match !data with
-          None when isvoidbody -> finishExp se zero voidType
+          None when isvoidbody -> finishExp ~newWhat:ADropFull se zero voidType
         | None -> E.s (bug "Cannot find COMPUTATION in GNU.body")
         | Some (e, t) -> finishExp se e t
     end
@@ -6586,7 +6612,8 @@ and doDecl (isglobal: bool) (isstmt: bool) : A.definition -> chunk = function
                unnecessary warning than to break CIL's invariant that
                return statements are inserted properly.  *)
             let instrFallsThrough (i : instr) = match i with
-              Set _ -> true
+            | Pure _
+            | Set _ -> true
             | Call (None, Lval (Var e, NoOffset), _, _, _) ->
                 (* See if this is exit, or if it has the noreturn attribute *)
                 if e.vname = "exit" then false
