@@ -4096,9 +4096,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
             doExp false
               (A.COMMA (replaceLastInList el (fun e -> A.UNARY(A.ADDROF, e))))
               what
-        | A.QUESTION (e1, Some e2, e3) -> (* GCC extension *)
+        | A.QUESTION (e1, e2, e3) -> (* GCC extension *)
             doExp false
-              (A.QUESTION (e1, Some (A.UNARY(A.ADDROF, e2)), A.UNARY(A.ADDROF, e3)))
+              (A.QUESTION (e1, Option.map (fun e2 -> A.UNARY(A.ADDROF, e2)) e2, A.UNARY(A.ADDROF, e3)))
               what
         | A.PAREN e1 ->
             doExp false (A.UNARY(A.ADDROF, e1)) what
@@ -4155,9 +4155,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.UNARY(uop, e))))
               what
-        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, Some (A.UNARY(uop, e2q)),
+              (A.QUESTION (e1, Option.map (fun e2q -> A.UNARY(uop, e2q)) e2q,
                            A.UNARY(uop, e3q)))
               what
         | A.PAREN e1 ->
@@ -4193,9 +4193,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.UNARY(uop, e))))
               what
-        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, Some (A.UNARY(uop, e2q)), A.UNARY(uop, e3q)))
+              (A.QUESTION (e1, Option.map (fun e2q -> A.UNARY(uop, e2q)) e2q, A.UNARY(uop, e3q)))
               what
         | A.PAREN e1 -> doExp asconst (A.UNARY(uop,e1)) what
         | (A.VARIABLE _ | A.UNARY (A.MEMOF, _) | (* Regular lvalues *)
@@ -4241,9 +4241,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.BINARY(A.ASSIGN, e, e2))))
               what
-        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, Some (A.BINARY(A.ASSIGN, e2q, e2)),
+              (A.QUESTION (e1, Option.map (fun e2q -> A.BINARY(A.ASSIGN, e2q, e2)) e2q,
                            A.BINARY(A.ASSIGN, e3q, e2)))
               what
         | A.CAST (t, A.SINGLE_INIT e) -> (* GCC extension *)
@@ -4306,9 +4306,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               (A.COMMA (replaceLastInList el
                           (fun e -> A.BINARY(bop, e, e2))))
               what
-        | A.QUESTION (e1, Some e2q, e3q) -> (* GCC extension *)
+        | A.QUESTION (e1, e2q, e3q) -> (* GCC extension *)
             doExp asconst
-              (A.QUESTION (e1, Some (A.BINARY(bop, e2q, e2)),
+              (A.QUESTION (e1, Option.map (fun e2q -> A.BINARY(bop, e2q, e2)) e2q,
                            A.BINARY(bop, e3q, e2)))
               what
         | A.PAREN e1 -> doExp asconst (A.BINARY(bop,e1,e2)) what
