@@ -3569,25 +3569,26 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
                d_plainexp e)
     | _ -> e, t
   in
+  let finishExpChunk = SynthetizeLoc.doChunkTail in
   let finishExpSet lv lvt se e t =
     (* See if the set was done already *)
     match e with
       Lval(lv') when lv == lv' ->
-        (SynthetizeLoc.doChunkTail se, e, t)
+        (finishExpChunk se, e, t)
     | _ ->
         let (e', t') = processArrayFun e t in
         let (t'', e'') = castTo ~kind:Implicit t' lvt e' in (* C11 6.5.16.1.2 *)
 (*
         ignore (E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'');
 *)
-        (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
+        (finishExpChunk (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
   in
   (* Before we return we call finishExp *)
   let finishExp (se: chunk) (e: exp) (t: typ) : a =
     match what with
-      ADrop -> SynthetizeLoc.doChunkTail se
+      ADrop -> finishExpChunk se
     | AExpLeaveArrayFun ->
-        (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
+        (finishExpChunk se, e, t) (* It is important that we do not do "processArrayFun" in
                       this case. We exploit this when we process the typeOf
                       construct *)
     | AExp _ ->
@@ -3596,7 +3597,7 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
         ignore (E.log "finishExp: e'=%a, t'=%a\n"
            d_exp e' d_type t');
 *)
-        (SynthetizeLoc.doChunkTail se, e', t')
+        (finishExpChunk se, e', t')
 
     | ASet (lv, lvt) -> finishExpSet lv lvt se e t
   in
@@ -3627,7 +3628,7 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
     | A.PAREN e -> E.s (bug "stripParen")
     | A.NOTHING -> begin
       match what with
-      | ADrop -> finishExp empty (integer 0) intType
+      | ADrop -> finishExpChunk empty
       | _ ->
         let res = Const(CStr ("exp_nothing", No_encoding)) in
         finishExp empty res (typeOf res)
@@ -4926,7 +4927,7 @@ and doExp: type a. bool -> expression -> a expAction -> a = fun (type a) (ascons
             A.NOTHING -> skipChunk
           | _ -> let se2 = doExp false e2 ADrop in se2
         in
-        finishExp (doCondition asconst e1 se2 se3) zero intType
+        finishExpChunk (doCondition asconst e1 se2 se3)
       | _ -> begin (* what is not ADrop *)
         (* Compile the conditional expression *)
         let ce1 = doCondExp asconst e1 in
