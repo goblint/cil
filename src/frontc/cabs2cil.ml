@@ -3568,10 +3568,22 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                d_plainexp e)
     | _ -> e, t
   in
+  let finishExpSet lv lvt se e t =
+    (* See if the set was done already *)
+    match e with
+      Lval(lv') when lv == lv' ->
+        (SynthetizeLoc.doChunkTail se, e, t)
+    | _ ->
+        let (e', t') = processArrayFun e t in
+        let (t'', e'') = castTo ~kind:Implicit t' lvt e' in (* C11 6.5.16.1.2 *)
+(*
+        ignore (E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'');
+*)
+        (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
+  in
   (* Before we return we call finishExp *)
-  let finishExp ?(newWhat=what)
-                (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
-    match newWhat with
+  let finishExp (se: chunk) (e: exp) (t: typ) : chunk * exp * typ =
+    match what with
       ADrop -> (SynthetizeLoc.doChunkTail se, e, t)
     | AExpLeaveArrayFun ->
         (SynthetizeLoc.doChunkTail se, e, t) (* It is important that we do not do "processArrayFun" in
@@ -3585,19 +3597,7 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
 *)
         (SynthetizeLoc.doChunkTail se, e', t')
 
-    | ASet (lv, lvt) -> begin
-        (* See if the set was done already *)
-        match e with
-          Lval(lv') when lv == lv' ->
-            (SynthetizeLoc.doChunkTail se, e, t)
-        | _ ->
-            let (e', t') = processArrayFun e t in
-            let (t'', e'') = castTo ~kind:Implicit t' lvt e' in (* C11 6.5.16.1.2 *)
-(*
-            ignore (E.log "finishExp: e = %a\n  e'' = %a\n" d_plainexp e d_plainexp e'');
-*)
-            (SynthetizeLoc.doChunkTail (se +++ (Set(lv, e'', !currentLoc, !currentExpLoc))), e'', t'')
-    end
+    | ASet (lv, lvt) -> finishExpSet lv lvt se e t
   in
   let findField (n: string) (fidlist: fieldinfo list) : offset =
     (* Depth first search for the field. This appears to be what GCC does. *)
@@ -4966,9 +4966,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
               None -> (* has form "e1 ? : e3"  *)
                 let tmp = var (newTempVar nil true tresult) in
                 let (se1, e1', t1) = doExp asconst e1 (AExp None) in
-                let (se1, _, _) = finishExp ~newWhat:(ASet(tmp, tresult))
+                let (se1, _, _) = finishExpSet tmp tresult
                                     se1 (snd (castTo ~kind:ConditionalConversion t1 tresult e1')) tresult in
-                let (se3, _, _) = finishExp ~newWhat:(ASet(tmp, tresult))
+                let (se3, _, _) = finishExpSet tmp tresult
                                     se3 (snd (castTo ~kind:ConditionalConversion t3 tresult e3')) tresult in
                 (* TODO: technically, it might be more accurate to branch on the value of e1' before ConditionalConversion *)
                 finishExp (se1 @@ ifChunk (Lval(tmp)) !currentLoc !currentExpLoc
@@ -4984,9 +4984,9 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
                       var tmp, tresult
                 in
                 (* Now add the stmts lv:=e2 and lv:=e3 to se2 and se3 *)
-                let (se2, _, _) = finishExp ~newWhat:(ASet(lv,lvt))
+                let (se2, _, _) = finishExpSet lv lvt
                                     se2 (snd (castTo ~kind:ConditionalConversion t2 tresult e2')) tresult in
-                let (se3, _, _) = finishExp ~newWhat:(ASet(lv,lvt))
+                let (se3, _, _) = finishExpSet lv lvt
                                     se3 (snd (castTo ~kind:ConditionalConversion t3 tresult e3')) tresult in
                 finishExp (doCondition asconst e1 se2 se3) (Lval(lv)) tresult
         end
