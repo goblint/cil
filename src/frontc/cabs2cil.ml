@@ -4479,11 +4479,21 @@ and doExp (asconst: bool)   (* This expression is used as a constant *)
           | Lval (Var {vname= ("__builtin_nan" | "__builtin_nanf" | "__builtin_nanl" | "__builtin_nans" | "__builtin_nansf" | "__builtin_nansl"); _}, NoOffset) -> true
           | _ -> false
         in
+        let isBuiltinInf =
+          match f'' with
+          | Lval (Var {vname= ("__builtin_inf" | "__builtin_inff" | "__builtin_infl"); _}, NoOffset) -> true
+          | _ -> false
+        in
         if isBuiltinNan && asconst then
           (* Replace call to builtin nan with computation yielding NaN *)
-          let onef = Const(CReal(0.0,FDouble,None)) in
-          let zerodivzero = mkCast ~kind:Internal ~e:(BinOp(Div,onef,onef,doubleType)) ~newt:resType in
+          let zerof = Const(CReal(0.0,FDouble,None)) in
+          let zerodivzero = mkCast ~kind:Internal ~e:(BinOp(Div,zerof,zerof,doubleType)) ~newt:resType in
           (empty,zerodivzero,resType)
+        else if isBuiltinInf && asconst then
+          let zerof = Const(CReal(0.0,FDouble,None)) in
+          let onef = Const(CReal(1.0,FDouble,None)) in
+          let onedivzero = mkCast ~kind:Internal ~e:(BinOp(Div,onef,zerof,doubleType)) ~newt:resType in
+          (empty,onedivzero,resType)
         else (
         (* If the "--forceRLArgEval" flag was used, make sure
           we evaluate args right-to-left.

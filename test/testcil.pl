@@ -391,6 +391,7 @@ addTest("testrun/memcpy1");
 addTest("testrun/land_expr");
 
 addTest("testrun/nan-global");
+addTest("testrun/inf-global");
 
 addTest("test/noreturn ");
 
